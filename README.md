@@ -56,7 +56,7 @@ Prototipe aplikasi web *Smart Warehouse & Inventory Management* untuk membantu p
 2. **Branch Kerja**: Buat *branch* baru dari `main` sesuai cakupan kerja:
    - `feat/<nama-fitur>` untuk pengembangan Frontend/Backend (contoh: `feat/master-items-crud`)
    - `ds/<nama-tugas>` untuk skema database, EDA, & *modeling* (contoh: `ds/sql-schema-seeding`)
-   - `ae/<nama-fitur>` untuk *inference API* & Gen-AI (contoh: `ae/fastapi-predict`)
+   - `ai/<nama-fitur>` untuk *inference API* & Gen-AI (contoh: `ai/fastapi-predict`)
    - `docs/<nama-dokumen>` untuk pembaruan dokumentasi
 3. **Pull Request (PR)**: Lakukan PR ke `main` setelah fitur selesai diuji di lokal.
 4. **Keamanan Kredensial**: Jangan pernah mengunggah file `.env`, *API Key*, atau *connection string* database ke repositori.
