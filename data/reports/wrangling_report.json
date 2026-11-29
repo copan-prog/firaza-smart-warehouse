@@ -1,0 +1,121 @@
+{
+  "executed_at": "2026-11-29T17:46:35.065788",
+  "assessing": {
+    "items": {
+      "raw_rows": 10,
+      "duplicate_normalized_sku": 1,
+      "whitespace_or_casing_sku": 1,
+      "negative_min_stock": 1,
+      "negative_initial_stock": 0,
+      "invalid_category": 0
+    },
+    "product_packaging_map": {
+      "raw_rows": 4,
+      "non_positive_qty_per_unit": 0,
+      "self_reference_rows": 0
+    },
+    "stock_movements": {
+      "raw_rows": 15701,
+      "whitespace_or_casing_issues": 3,
+      "non_positive_quantity": 2,
+      "invalid_movement_type": 1,
+      "invalid_channel": 1,
+      "orphan_item_sku": 1,
+      "missing_or_invalid_timestamp": 1
+    },
+    "stock_opname": {
+      "raw_rows": 28,
+      "blank_reason": 1,
+      "difference_formula_mismatch": 1,
+      "orphan_item_sku": 0
+    }
+  },
+  "dropped_records": [
+    {
+      "table": "items",
+      "raw_index": 8,
+      "sku": "BJ-001",
+      "reason": "duplicate_sku"
+    },
+    {
+      "table": "items",
+      "raw_index": 9,
+      "sku": "BJ-999",
+      "reason": "negative_initial_or_min_stock"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15694,
+      "sku": "BK-001",
+      "reason": "non_positive_quantity"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15695,
+      "sku": "BK-002",
+      "reason": "non_positive_quantity"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15696,
+      "sku": "BJ-001",
+      "reason": "invalid_channel:Tokopedia"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15697,
+      "sku": "BJ-002",
+      "reason": "invalid_movement_type:Adjustment"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15698,
+      "sku": "UNKNOWN-99",
+      "reason": "orphan_sku"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15700,
+      "sku": "BJ-004",
+      "reason": "missing_or_invalid_timestamp"
+    },
+    {
+      "table": "stock_opname",
+      "raw_index": 26,
+      "sku": "BJ-001",
+      "reason": "blank_reason"
+    },
+    {
+      "table": "stock_opname",
+      "raw_index": 27,
+      "sku": "BJ-003",
+      "reason": "difference_formula_mismatch"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15699,
+      "sku": "BK-001",
+      "reason": "stock_out_exceeds_available (qty=999 > stock=12)"
+    }
+  ],
+  "clean_summary": {
+    "row_counts": {
+      "items": 8,
+      "product_packaging_map": 4,
+      "stock_movements": 15694,
+      "stock_opname": 26
+    },
+    "movement_days": 730,
+    "unique_active_days": 730,
+    "first_day": "2024-11-30",
+    "last_day": "2026-11-29",
+    "channels_present": [
+      "Shopee",
+      "Supplier",
+      "TikTok Shop",
+      "Website",
+      "WhatsApp"
+    ],
+    "accounting_discrepancy_count": 0
+  }
+}
