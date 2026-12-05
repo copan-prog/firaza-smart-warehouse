@@ -40,6 +40,30 @@ ITEMS_SPEC = [
     ("BJ-005", "Pouch Kanvas", "Barang Jadi", "pcs", 85, 20, 60, 75),      # avg 30d = 2.5 -> Safe (24.0d, 300%)
 ]
 
+# Metadata tambahan selaras UI/UX Figma terbaru (Supplier & Harga dalam Rupiah)
+# (supplier_name, unit_price_jual_or_ref, cost_price_in)
+ITEM_FINANCE_META: dict[str, tuple[str, int, int]] = {
+    "BJ-001": ("CV Tekstil Harmoni", 20000, 14000),      # Handuk Bordir (Rp 20.000 selaras Figma Audit)
+    "BJ-002": ("Tenun Berkah Mandiri", 35000, 24000),    # Sajadah
+    "BK-001": ("Zara Shopia", 2000, 2000),               # Box Hampers (Zara Shopia & Rp 2.000 selaras Figma)
+    "BK-002": ("Toko ABC", 2000, 2000),                  # Pita Satin (Rp 2.000 selaras Figma Kemasan)
+    "BK-003": ("Mitra Kemas Nusantara", 3500, 3500),     # Paper Bag
+    "BJ-003": ("Percetakan Indah", 1500, 1000),          # Kartu Ucapan
+    "BJ-004": ("CV Tekstil Harmoni", 45000, 31000),      # Handuk Mandi
+    "BJ-005": ("Konveksi Karya Jaya", 18000, 12500),     # Pouch Kanvas
+}
+ALT_SUPPLIERS = ("Toko ABC", "CV Sumber Makmur")
+WHATSAPP_BUYERS = (
+    "Aldi Irawan",
+    "Rina Kusuma",
+    "Budi Santoso",
+    "PT Sinar Abadi",
+    "Dina Permata",
+    "Kantor Pajak Pratama",
+    "Nadia Putri",
+    "CV Maju Bersama",
+)
+
 # Relasi kemasan: menyebabkan tepat 2 produk bottleneck (Handuk Bordir max 8, Sajadah max 12)
 PACKAGING_LINKS = [
     ("BJ-001", "BK-001", 1),  # Handuk Bordir -> Box Hampers (12 pcs)
@@ -410,6 +434,7 @@ def build_clean_simulation(anchor_dt: datetime, total_days: int) -> tuple[pd.Dat
 
         assert stock == target_end, f"Ending stock mismatch for {sku}: {stock} != {target_end}"
 
+        sup_name, unit_p, _ = ITEM_FINANCE_META[sku]
         items_rows.append({
             "sku": sku,
             "name": name,
@@ -418,6 +443,8 @@ def build_clean_simulation(anchor_dt: datetime, total_days: int) -> tuple[pd.Dat
             "initial_stock": init_stock,
             "current_stock": stock,
             "min_stock": min_stock,
+            "supplier_name": sup_name,
+            "unit_price": unit_p,
             "created_at": (start_day + timedelta(hours=7, minutes=30)).isoformat(),
         })
 
@@ -444,14 +471,42 @@ def build_clean_simulation(anchor_dt: datetime, total_days: int) -> tuple[pd.Dat
                 })
 
     # Urutkan kronologis lalu beri nomor PO dinamis per tahun (PO-2024-001, PO-2025-001, PO-2026-001, dst.)
+    # Gunakan rng_meta terpisah agar urutan konsumsi RNG kuantitas stok sebelumnya tetap 100% identik.
     mov_df = pd.DataFrame(movements_rows).sort_values("created_at").reset_index(drop=True)
+    rng_meta = random.Random(RNG_SEED + 1)
     po_seq_by_year: dict[int, int] = {}
+    counterparties: list[str] = []
+    unit_prices: list[int] = []
+    total_prices: list[int] = []
     for idx, row in mov_df.iterrows():
+        sku = row["sku"]
+        qty = int(row["quantity"])
+        sup_name, unit_p, cost_in = ITEM_FINANCE_META[sku]
         if row["movement_type"] == "Stock-In":
             yr = int(row["_po_year"])
             po_seq_by_year[yr] = po_seq_by_year.get(yr, 0) + 1
             mov_df.at[idx, "notes"] = f"PO-{yr}-{po_seq_by_year[yr]:03d}"
-    mov_df = mov_df.drop(columns=["_po_year"])
+            cp = sup_name if rng_meta.random() < 0.85 else rng_meta.choice(ALT_SUPPLIERS)
+            up = cost_in
+        else:
+            ch = row["channel"]
+            if ch == "WhatsApp":
+                cp = rng_meta.choice(WHATSAPP_BUYERS)
+            elif ch == "Website":
+                cp = "Pelanggan Website"
+            else:
+                cp = f"Pembeli {ch}"
+            up = unit_p
+        counterparties.append(cp)
+        unit_prices.append(up)
+        total_prices.append(qty * up)
+
+    mov_df["counterparty"] = counterparties
+    mov_df["unit_price"] = unit_prices
+    mov_df["total_price"] = total_prices
+    mov_df = mov_df.drop(columns=["_po_year"])[
+        ["sku", "movement_type", "quantity", "channel", "counterparty", "unit_price", "total_price", "notes", "resulting_stock", "created_at"]
+    ]
 
     pkg_rows = [
         {"finished_sku": fin, "packaging_sku": pkg, "qty_per_unit": qty}
@@ -481,6 +536,9 @@ def inject_raw_anomalies(
     manifest: list[dict] = []
     anchor_str = anchor_dt.replace(hour=14, minute=0, second=0, microsecond=0).isoformat()
 
+    items_copy = items_df.copy()
+    items_copy.loc[0, "supplier_name"] = "  CV Tekstil Harmoni  "
+
     extra_items = pd.DataFrame([
         {
             "sku": " bj-001 ",
@@ -490,6 +548,8 @@ def inject_raw_anomalies(
             "initial_stock": 10,
             "current_stock": 10,
             "min_stock": 30,
+            "supplier_name": "CV Tekstil Harmoni",
+            "unit_price": 20000,
             "created_at": anchor_str,
         },
         {
@@ -500,14 +560,29 @@ def inject_raw_anomalies(
             "initial_stock": 20,
             "current_stock": 20,
             "min_stock": -5,
+            "supplier_name": "Supplier Uji",
+            "unit_price": 1000,
+            "created_at": anchor_str,
+        },
+        {
+            "sku": "BJ-998",
+            "name": "Item Uji Harga Negatif",
+            "category": "Barang Jadi",
+            "unit": "pcs",
+            "initial_stock": 10,
+            "current_stock": 10,
+            "min_stock": 5,
+            "supplier_name": "Supplier Uji",
+            "unit_price": -5000,
             "created_at": anchor_str,
         },
     ])
     manifest.extend([
-        {"table": "items", "issue": "duplicate_sku_and_whitespace", "detail": "sku=' bj-001 ' menduplikasi BJ-001"},
+        {"table": "items", "issue": "duplicate_sku_and_whitespace", "detail": "sku=' bj-001 ' menduplikasi BJ-001 & spasi supplier_name"},
         {"table": "items", "issue": "negative_min_stock", "detail": "sku='BJ-999' memiliki min_stock=-5"},
+        {"table": "items", "issue": "negative_unit_price", "detail": "sku='BJ-998' memiliki unit_price=-5000"},
     ])
-    raw_items = pd.concat([items_df, extra_items], ignore_index=True)
+    raw_items = pd.concat([items_copy, extra_items], ignore_index=True)
 
     mov_copy = mov_df.copy()
     mov_copy.loc[0, "channel"] = "shopee "
@@ -516,13 +591,14 @@ def inject_raw_anomalies(
     mov_copy.loc[bk1_idx, "sku"] = " bk-001 "
 
     dirty_movs = pd.DataFrame([
-        {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 0, "channel": "Shopee", "notes": "QTY-ZERO", "resulting_stock": 12, "created_at": anchor_str},
-        {"sku": "BK-002", "movement_type": "Stock-In", "quantity": -10, "channel": "Supplier", "notes": "QTY-NEG", "resulting_stock": 8, "created_at": anchor_str},
-        {"sku": "BJ-001", "movement_type": "Stock-Out", "quantity": 3, "channel": "Tokopedia", "notes": "INVALID-CH", "resulting_stock": 81, "created_at": anchor_str},
-        {"sku": "BJ-002", "movement_type": "Adjustment", "quantity": 5, "channel": "Website", "notes": "INVALID-TYPE", "resulting_stock": 23, "created_at": anchor_str},
-        {"sku": "UNKNOWN-99", "movement_type": "Stock-Out", "quantity": 2, "channel": "Shopee", "notes": "ORPHAN-FK", "resulting_stock": 0, "created_at": anchor_str},
-        {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 999, "channel": "Shopee", "notes": "OVER-STOCK", "resulting_stock": 0, "created_at": anchor_str},
-        {"sku": "BJ-004", "movement_type": "Stock-Out", "quantity": 2, "channel": "WhatsApp", "notes": "NULL-TS", "resulting_stock": 118, "created_at": ""},
+        {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 0, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 2000, "total_price": 0, "notes": "QTY-ZERO", "resulting_stock": 12, "created_at": anchor_str},
+        {"sku": "BK-002", "movement_type": "Stock-In", "quantity": -10, "channel": "Supplier", "counterparty": "Toko ABC", "unit_price": 2000, "total_price": 0, "notes": "QTY-NEG", "resulting_stock": 8, "created_at": anchor_str},
+        {"sku": "BJ-001", "movement_type": "Stock-Out", "quantity": 3, "channel": "Tokopedia", "counterparty": "Pembeli Tokopedia", "unit_price": 20000, "total_price": 60000, "notes": "INVALID-CH", "resulting_stock": 81, "created_at": anchor_str},
+        {"sku": "BJ-002", "movement_type": "Adjustment", "quantity": 5, "channel": "Website", "counterparty": "Pelanggan Website", "unit_price": 35000, "total_price": 175000, "notes": "INVALID-TYPE", "resulting_stock": 23, "created_at": anchor_str},
+        {"sku": "UNKNOWN-99", "movement_type": "Stock-Out", "quantity": 2, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 1000, "total_price": 2000, "notes": "ORPHAN-FK", "resulting_stock": 0, "created_at": anchor_str},
+        {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 999, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 2000, "total_price": 1998000, "notes": "OVER-STOCK", "resulting_stock": 0, "created_at": anchor_str},
+        {"sku": "BJ-004", "movement_type": "Stock-Out", "quantity": 2, "channel": "WhatsApp", "counterparty": "Aldi Irawan", "unit_price": 45000, "total_price": 90000, "notes": "NULL-TS", "resulting_stock": 118, "created_at": ""},
+        {"sku": "BJ-001", "movement_type": "Stock-Out", "quantity": 2, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": -500, "total_price": -1000, "notes": "PRICE-NEG", "resulting_stock": 82, "created_at": anchor_str},
     ])
     manifest.extend([
         {"table": "stock_movements", "issue": "channel_and_sku_whitespace_casing", "count": 3},
@@ -532,6 +608,7 @@ def inject_raw_anomalies(
         {"table": "stock_movements", "issue": "orphan_sku_unknown", "count": 1},
         {"table": "stock_movements", "issue": "stock_out_exceeds_available", "count": 1},
         {"table": "stock_movements", "issue": "missing_timestamp", "count": 1},
+        {"table": "stock_movements", "issue": "negative_price", "count": 1},
     ])
     raw_movs = pd.concat([mov_copy, dirty_movs], ignore_index=True)
 

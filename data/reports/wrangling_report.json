@@ -1,12 +1,13 @@
 {
-  "executed_at": "2026-11-29T17:46:35.065788",
+  "executed_at": "2026-12-05T19:51:14.077720",
   "assessing": {
     "items": {
-      "raw_rows": 10,
+      "raw_rows": 11,
       "duplicate_normalized_sku": 1,
       "whitespace_or_casing_sku": 1,
       "negative_min_stock": 1,
       "negative_initial_stock": 0,
+      "negative_unit_price": 1,
       "invalid_category": 0
     },
     "product_packaging_map": {
@@ -15,13 +16,14 @@
       "self_reference_rows": 0
     },
     "stock_movements": {
-      "raw_rows": 15701,
-      "whitespace_or_casing_issues": 3,
+      "raw_rows": 15857,
+      "whitespace_or_casing_issues": 2,
       "non_positive_quantity": 2,
       "invalid_movement_type": 1,
       "invalid_channel": 1,
       "orphan_item_sku": 1,
-      "missing_or_invalid_timestamp": 1
+      "missing_or_invalid_timestamp": 1,
+      "negative_price": 1
     },
     "stock_opname": {
       "raw_rows": 28,
@@ -44,40 +46,52 @@
       "reason": "negative_initial_or_min_stock"
     },
     {
+      "table": "items",
+      "raw_index": 10,
+      "sku": "BJ-998",
+      "reason": "negative_unit_price"
+    },
+    {
       "table": "stock_movements",
-      "raw_index": 15694,
+      "raw_index": 15849,
       "sku": "BK-001",
       "reason": "non_positive_quantity"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15695,
+      "raw_index": 15850,
       "sku": "BK-002",
       "reason": "non_positive_quantity"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15696,
+      "raw_index": 15851,
       "sku": "BJ-001",
       "reason": "invalid_channel:Tokopedia"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15697,
+      "raw_index": 15852,
       "sku": "BJ-002",
       "reason": "invalid_movement_type:Adjustment"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15698,
+      "raw_index": 15853,
       "sku": "UNKNOWN-99",
       "reason": "orphan_sku"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15700,
+      "raw_index": 15855,
       "sku": "BJ-004",
       "reason": "missing_or_invalid_timestamp"
+    },
+    {
+      "table": "stock_movements",
+      "raw_index": 15856,
+      "sku": "BJ-001",
+      "reason": "negative_price"
     },
     {
       "table": "stock_opname",
@@ -93,22 +107,22 @@
     },
     {
       "table": "stock_movements",
-      "raw_index": 15699,
+      "raw_index": 15854,
       "sku": "BK-001",
-      "reason": "stock_out_exceeds_available (qty=999 > stock=12)"
+      "reason": "stock_out_exceeds_available (qty=999 > stock=15)"
     }
   ],
   "clean_summary": {
     "row_counts": {
       "items": 8,
       "product_packaging_map": 4,
-      "stock_movements": 15694,
+      "stock_movements": 15849,
       "stock_opname": 26
     },
     "movement_days": 730,
     "unique_active_days": 730,
-    "first_day": "2024-11-30",
-    "last_day": "2026-11-29",
+    "first_day": "2024-12-06",
+    "last_day": "2026-12-05",
     "channels_present": [
       "Shopee",
       "Supplier",

@@ -55,6 +55,7 @@ def assess_raw_data(
     ws_item_sku = int((items_df["sku"].astype(str) != norm_skus).sum())
     neg_min_stock = int((pd.to_numeric(items_df["min_stock"], errors="coerce").fillna(-1) < 0).sum())
     neg_init_stock = int((pd.to_numeric(items_df["initial_stock"], errors="coerce").fillna(-1) < 0).sum())
+    neg_item_price = int((pd.to_numeric(items_df["unit_price"], errors="coerce").fillna(-1) < 0).sum()) if "unit_price" in items_df.columns else 0
     invalid_cat = int((~items_df["category"].map(_safe_str).isin(VALID_CATEGORIES)).sum())
 
     valid_item_sku_set = set(norm_skus[norm_skus != ""])
@@ -63,6 +64,9 @@ def assess_raw_data(
     mov_ch_norm = mov_ch_raw.map(lambda x: CHANNEL_CANONICAL.get(x.strip().lower(), ""))
     mov_qty = pd.to_numeric(mov_df["quantity"], errors="coerce")
     mov_ts = pd.to_datetime(mov_df["created_at"], errors="coerce")
+    mov_up = pd.to_numeric(mov_df["unit_price"], errors="coerce").fillna(0) if "unit_price" in mov_df.columns else pd.Series(0, index=mov_df.index)
+    mov_tp = pd.to_numeric(mov_df["total_price"], errors="coerce").fillna(0) if "total_price" in mov_df.columns else pd.Series(0, index=mov_df.index)
+    neg_mov_price = int(((mov_up < 0) | (mov_tp < 0)).sum())
 
     op_sku_norm = op_df["sku"].map(lambda x: _safe_str(x).upper())
     op_reason_blank = int((op_df["reason"].map(_safe_str) == "").sum())
@@ -78,6 +82,7 @@ def assess_raw_data(
             "whitespace_or_casing_sku": ws_item_sku,
             "negative_min_stock": neg_min_stock,
             "negative_initial_stock": neg_init_stock,
+            "negative_unit_price": neg_item_price,
             "invalid_category": invalid_cat,
         },
         "product_packaging_map": {
@@ -95,6 +100,7 @@ def assess_raw_data(
             "invalid_channel": int((mov_ch_norm == "").sum()),
             "orphan_item_sku": int((~mov_sku_norm.isin(valid_item_sku_set)).sum()),
             "missing_or_invalid_timestamp": int(mov_ts.isna().sum()),
+            "negative_price": neg_mov_price,
         },
         "stock_opname": {
             "raw_rows": int(len(op_df)),
@@ -116,13 +122,15 @@ def clean_items(items_df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
         name = _safe_str(row.get("name"))
         category = _safe_str(row.get("category"))
         unit = _safe_str(row.get("unit")) or "pcs"
+        supplier_name = _safe_str(row.get("supplier_name", ""))
         ts = pd.to_datetime(row.get("created_at"), errors="coerce")
 
         try:
             init_s = int(row["initial_stock"])
             min_s = int(row["min_stock"])
+            unit_p = int(float(row["unit_price"])) if "unit_price" in row and pd.notna(row["unit_price"]) else 0
         except (TypeError, ValueError):
-            dropped.append({"table": "items", "raw_index": int(idx), "sku": sku, "reason": "invalid_numeric_stock"})
+            dropped.append({"table": "items", "raw_index": int(idx), "sku": sku, "reason": "invalid_numeric_stock_or_price"})
             continue
 
         if not sku or not name:
@@ -133,6 +141,9 @@ def clean_items(items_df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
             continue
         if init_s < 0 or min_s < 0:
             dropped.append({"table": "items", "raw_index": int(idx), "sku": sku, "reason": "negative_initial_or_min_stock"})
+            continue
+        if unit_p < 0:
+            dropped.append({"table": "items", "raw_index": int(idx), "sku": sku, "reason": "negative_unit_price"})
             continue
         if pd.isna(ts):
             dropped.append({"table": "items", "raw_index": int(idx), "sku": sku, "reason": "invalid_timestamp"})
@@ -150,6 +161,8 @@ def clean_items(items_df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
             "initial_stock": init_s,
             "current_stock": init_s,
             "min_stock": min_s,
+            "supplier_name": supplier_name,
+            "unit_price": unit_p,
             "created_at": ts.isoformat(),
         })
 
@@ -206,13 +219,16 @@ def clean_and_reconcile_events(
         mtype = _safe_str(row.get("movement_type"))
         ch_raw = _safe_str(row.get("channel"))
         ch = CHANNEL_CANONICAL.get(ch_raw.lower(), "")
+        counterparty = _safe_str(row.get("counterparty", ""))
         notes = _safe_str(row.get("notes"))
         ts = pd.to_datetime(row.get("created_at"), errors="coerce")
 
         try:
             qty = int(float(row["quantity"]))
+            unit_p = int(float(row["unit_price"])) if "unit_price" in row and pd.notna(row["unit_price"]) else 0
+            total_p = int(float(row["total_price"])) if "total_price" in row and pd.notna(row["total_price"]) else (qty * unit_p)
         except (TypeError, ValueError):
-            dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "invalid_quantity"})
+            dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "invalid_quantity_or_price"})
             continue
 
         if sku not in valid_skus:
@@ -223,6 +239,9 @@ def clean_and_reconcile_events(
             continue
         if qty <= 0:
             dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "non_positive_quantity"})
+            continue
+        if unit_p < 0 or total_p < 0:
+            dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "negative_price"})
             continue
         if not ch:
             dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": f"invalid_channel:{ch_raw}"})
@@ -239,6 +258,9 @@ def clean_and_reconcile_events(
             "movement_type": mtype,
             "quantity": qty,
             "channel": ch,
+            "counterparty": counterparty,
+            "unit_price": unit_p,
+            "total_price": total_p,
             "notes": notes,
         })
 
@@ -311,6 +333,9 @@ def clean_and_reconcile_events(
                 "movement_type": ev["movement_type"],
                 "quantity": qty,
                 "channel": ev["channel"],
+                "counterparty": ev["counterparty"],
+                "unit_price": ev["unit_price"],
+                "total_price": ev["total_price"],
                 "notes": ev["notes"],
                 "resulting_stock": cur,
                 "created_at": ev["ts"].isoformat(),

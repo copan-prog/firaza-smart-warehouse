@@ -29,7 +29,11 @@ def verify_offline() -> tuple[int, int, int, int]:
     assert len(items_df) == 8, f"Harus 8 SKU sesuai Figma, didapat {len(items_df)}"
     assert items_df["sku"].str.strip().str.upper().is_unique, "Ditemukan duplikat SKU!"
     assert (items_df["min_stock"] >= 0).all() and (items_df["current_stock"] >= 0).all()
+    assert {"supplier_name", "unit_price"}.issubset(items_df.columns), "Kolom supplier_name/unit_price belum ada di items.csv!"
+    assert (items_df["unit_price"] >= 0).all(), "Terdapat unit_price < 0 pada items!"
     assert (mov_df["quantity"] > 0).all(), "Terdapat quantity <= 0!"
+    assert {"counterparty", "unit_price", "total_price"}.issubset(mov_df.columns), "Kolom counterparty/harga belum ada di stock_movements.csv!"
+    assert (mov_df["unit_price"] >= 0).all() and (mov_df["total_price"] >= 0).all(), "Terdapat harga transaksi < 0!"
     assert set(mov_df["channel"].unique()) == set(VALID_CHANNELS), f"Kanal belum lengkap 5 kanal: {mov_df['channel'].unique()}"
     assert (op_df["reason"].astype(str).str.strip() != "").all(), "Terdapat alasan opname kosong!"
     assert ((op_df["actual_stock"] - op_df["system_stock"]) == op_df["difference"]).all(), "Rumus difference opname salah!"
@@ -126,6 +130,8 @@ def verify_postgres_live(db_url: str, expected_counts: tuple[int, int, int, int]
                 ("blank_opname_reason", f"INSERT INTO stock_opname (item_id, system_stock, actual_stock, difference, reason) VALUES ({sample_item_id}, 10, 8, -2, '   ');"),
                 ("wrong_opname_diff", f"INSERT INTO stock_opname (item_id, system_stock, actual_stock, difference, reason) VALUES ({sample_item_id}, 10, 8, 99, 'Salah hitung');"),
                 ("orphan_item_fk", "INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES (999999, 'Stock-Out', 1, 'Shopee', 0);"),
+                ("negative_item_unit_price", "INSERT INTO items (sku, name, category, unit_price) VALUES ('TEST-NEG-P', 'Test', 'Barang Jadi', -1000);"),
+                ("negative_movement_total_price", f"INSERT INTO stock_movements (item_id, movement_type, quantity, channel, unit_price, total_price, resulting_stock) VALUES ({sample_item_id}, 'Stock-Out', 1, 'Shopee', 1000, -1000, 10);"),
             ]
             for test_name, sql in negative_tests:
                 cur.execute("SAVEPOINT sp_test;")
@@ -143,7 +149,7 @@ def verify_postgres_live(db_url: str, expected_counts: tuple[int, int, int, int]
 
     print(
         f"LIVE NEON VERIFY PASSED: counts={counts}, bottleneck={bn_cnt}, "
-        f"0 discrepancies, 7/7 anomaly constraints rejected cleanly."
+        f"0 discrepancies, {len(negative_tests)}/{len(negative_tests)} anomaly constraints rejected cleanly."
     )
 
 

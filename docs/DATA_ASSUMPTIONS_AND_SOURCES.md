@@ -23,8 +23,8 @@ Dokumen ini disusun untuk mematuhi aturan wajib **ASAH 2026 Capstone Playbook** 
 | :--- | :--- |
 | **1. Memenuhi Batas `>= 35 Hari` dengan Jendela Rolling 30 Hari Utuh** | Fitur utama di Figma (`avg_daily_out_30d`, `days_of_supply`) memakai jendela **30 hari ke belakang**. Dengan **730 hari (`30 hari warm-up + 701 hari snapshot penuh`)**, tersedia **`5.608` baris snapshot harian ML** dengan jendela 30 hari utuh tanpa bias *cold-start* dan tanpa *data leakage*. |
 | **2. Menangkap Efek Musiman Tahunan Khas Hampers (`2024–2026`)** | Data 2 tahun penuh menangkap **2 siklus Ramadan/Idulfitri** (Mar 2025 & Feb–Mar 2026), **2 musim Natal & Tahun Baru** (Des 2024 & Des 2025), tren pertumbuhan YoY ringan (`~0.88 -> 1.12`), serta periode landai pasca Lebaran. |
-| **3. Riwayat Audit Fisik (`stock_opname`) Konsisten Sepanjang 2 Tahun** | Mencakup **26 catatan `stock_opname`** (`23` audit bulanan historis dari Des 2024 s.d. Okt 2026 + `3` audit terbaru Nov 2026 sesuai Figma), sehingga tidak ada kekosongan histori audit di 1,5 tahun pertama. |
-| **4. Granularitas Order & Penomoran PO Dinamis (`15.694` Mutasi Bersih)** | Permintaan harian dipecah per order individual (`Shopee`/`TikTok`/`Website` 1–3 pcs; `WhatsApp` 4–10 pcs), dan kode PO pengadaan supplier mengikuti tahun transaksi aktual (`PO-2024-001..012`, `PO-2025-001..270`, `PO-2026-001..246`). |
+| **3. Riwayat Audit Fisik (`stock_opname`) Konsisten Sepanjang 2 Tahun** | Mencakup **26 catatan `stock_opname`** (`23` audit bulanan historis dari Des 2024 s.d. Nov 2026 + `3` audit terbaru sesuai Figma), sehingga tidak ada kekosongan histori audit di 1,5 tahun pertama. |
+| **4. Granularitas Order, PO Dinamis, Supplier & Harga (`15.849` Mutasi Bersih)** | Permintaan harian dipecah per order individual (`Shopee`/`TikTok`/`Website` 1–3 pcs; `WhatsApp` 4–10 pcs), kode PO mengikuti tahun transaksi (`PO-2024-001..009`, `PO-2025-001..274`, `PO-2026-001..247`), dan dilengkapi `supplier_name`, `counterparty`, `unit_price`, serta `total_price` (Rupiah) selaras desain UI/UX terbaru tanpa mengubah struktur data inti. |
 | **5. KPI & UI Figma Terjaga 100%** | Jumlah SKU aktif tetap **8 SKU** persis seperti mockup Figma FS (`Restock Priority = 3`, `Need Attention = 2`, `Safe = 3`, `Bottleneck kemasan = 2`). |
 
 ---
@@ -33,23 +33,24 @@ Dokumen ini disusun untuk mematuhi aturan wajib **ASAH 2026 Capstone Playbook** 
 
 | Aspek Simulasi | Nilai / Aturan yang Ditetapkan | Detail & Hasil Aktual di Dataset Bersih |
 | :--- | :--- | :--- |
-| **Rentang Waktu** | **730 hari kalender WIB** (`2024-11-30` s.d. `2026-11-29`) | `15.694` transaksi bersih (`528` `Stock-In` + `15.166` `Stock-Out`), seluruh 730 hari aktif terisi. |
-| **Seed Reproduksibilitas** | `RNG_SEED = 20260313` | Menjamin generator deterministik dan dapat direproduksi ulang oleh DS 1, DS 2, FS, dan Asesor. |
+| **Rentang Waktu** | **730 hari kalender WIB** (`2024-12-06` s.d. `2026-12-05`) | `15.849` transaksi bersih (`530` `Stock-In` + `15.319` `Stock-Out`), seluruh 730 hari aktif terisi. |
+| **Seed Reproduksibilitas** | `RNG_SEED = 20260313` (+ `RNG_SEED+1` untuk metadata harga/counterparty) | Menjamin generator deterministik dan dapat direproduksi ulang oleh DS 1, DS 2, FS, dan Asesor. |
 | **Jumlah SKU Awal** | **8 SKU Aktif** (`5 Barang Jadi`, `3 Bahan Kemasan`) | `BJ-001..BJ-005`, `BK-001..BK-003` + `4` relasi di `product_packaging_map`. |
-| **Distribusi Kanal (`Stock-Out`)** | `Shopee` (`7.713` tx / `11.391` pcs, rata-rata `1.48`), `TikTok Shop` (`5.191` tx / `7.624` pcs, rata-rata `1.47`), `Website` (`1.704` tx / `2.497` pcs, rata-rata `1.47`), `WhatsApp` (`558` tx / `2.801` pcs, rata-rata **`5.02` pcs/order**) | Merepresentasikan ~99% penjualan kanal online dengan pola *bulk order* WhatsApp (~3.4x lebih besar per transaksi). |
-| **Kanal Pemasokan (`Stock-In`)** | `Supplier` (`528` PO / `23.796` pcs, rata-rata `45.07` pcs/PO) | Catatan PO berurutan kronologis per tahun: `PO-2024-xxx` (`12`), `PO-2025-xxx` (`270`), `PO-2026-xxx` (`246`). |
-| **Efek Musiman Tahunan** | Ramadan/Idulfitri (`1.65x–2.20x` H-28 s.d. H-3), pasca Lebaran (`0.72x`), Nataru `10–31 Des` (`1.35x–1.60x`), twin-date (`1.45x`), weekend (`1.32x`), gajian (`1.25x`), & lonjakan 7 hari terakhir `Paper Bag` + `Kartu Ucapan` (`1.30x`) | Terlihat jelas pada puncak penjualan bulanan: Mar 2025 (`1.439` pcs), Des 2025 (`1.401` pcs), Mar 2026 (`1.346` pcs), Des 2024 (`1.243` pcs), vs bulan landai Apr 2025 (`796` pcs). |
-| **Rekonsiliasi Stock Opname** | **26 peristiwa `stock_opname`** (`2024-12-24` s.d. `2026-11-28`) | Disisipkan kronologis ke saldo berjalan sehingga invarian `current_stock == initial_stock + IN - OUT + opname_diff` tepat **0 selisih**. |
+| **Supplier & Harga Acuan (`items`)** | Harga satuan acuan (IDR) & pemasok utama per SKU selaras Figma | Contoh: `BJ-001` (`CV Tekstil Harmoni`, Rp 20.000), `BJ-002` (`Tenun Berkah Mandiri`, Rp 35.000), `BK-001` (`Zara Shopia`, Rp 2.000), `BK-002` (`Toko ABC`, Rp 2.000), `BK-003` (`Mitra Kemas Nusantara`, Rp 3.500), `BJ-003` (`Percetakan Indah`, Rp 1.500), `BJ-004` (`CV Tekstil Harmoni`, Rp 45.000), `BJ-005` (`Konveksi Karya Jaya`, Rp 18.000). |
+| **Distribusi Kanal (`Stock-Out`)** | `Shopee` (`7.910` tx / `11.582` pcs, rata-rata `1.46`, `Rp 171.430.500`), `TikTok Shop` (`5.108` tx / `7.500` pcs, rata-rata `1.47`, `Rp 110.350.500`), `Website` (`1.742` tx / `2.524` pcs, rata-rata `1.45`, `Rp 37.990.500`), `WhatsApp` (`559` tx / `2.828` pcs, rata-rata **`5.06` pcs/order**, `Rp 33.761.000`) | Total nilai `Stock-Out` = `Rp 353.532.500`; `counterparty` WhatsApp memakai nama pemesan realistis (termasuk `"Aldi Irawan"`). |
+| **Kanal Pemasokan (`Stock-In`)** | `Supplier` (`530` PO / `23.917` pcs, rata-rata `45.13` pcs/PO, total `Rp 246.622.000`) | Catatan PO per tahun: `PO-2024-xxx` (`9`), `PO-2025-xxx` (`274`), `PO-2026-xxx` (`247`). `counterparty` berisi pemasok spesifik (`Zara Shopia`, `Toko ABC`, dll.), sementara kolom `channel` tetap `'Supplier'`. |
+| **Efek Musiman Tahunan** | Ramadan/Idulfitri (`1.65x–2.20x` H-28 s.d. H-3), pasca Lebaran (`0.72x`), Nataru `10–31 Des` (`1.35x–1.60x`), twin-date (`1.45x`), weekend (`1.32x`), gajian (`1.25x`), & lonjakan 7 hari terakhir `Paper Bag` + `Kartu Ucapan` (`1.30x`) | Terlihat jelas pada puncak penjualan bulanan penuh: Mar 2025 (`1.462` pcs), Des 2025 (`1.393` pcs), Mar 2026 (`1.345` pcs), vs bulan landai Apr 2025 (`794` pcs). |
+| **Rekonsiliasi Stock Opname** | **26 peristiwa `stock_opname`** (`2024-12-30` s.d. `2026-12-04`) | Disisipkan kronologis ke saldo berjalan sehingga invarian `current_stock == initial_stock + IN - OUT + opname_diff` tepat **0 selisih**. |
 | **Keadaan Akhir Hari ke-730** | `3 Restock Priority` (`Box Hampers` 12/40, `Pita Satin` 8/20, `Sajadah` 18/30), `2 Need Attention` (`Paper Bag` 28/25, `Kartu Ucapan` 55/50), `3 Safe` (`Handuk Bordir` 84/30, `Handuk Mandi` 120/40, `Pouch Kanvas` 60/20) | Tampilan awal web menampilkan *bottleneck kemasan = 2* (`Handuk Bordir` maks. `8` paket, `Sajadah` maks. `12` paket) dan metrik 30 hari persis sesuai Figma FS. |
 
 ---
 
 ## 4. Simulasi Anomali Data Mentah untuk Tahap *Data Wrangling* (`Assessing & Cleaning`)
 
-Skrip `generate_simulation.py` menyisipkan **11 baris kotor + 4 inkonsistensi teks** ke folder `data/raw/` untuk diuji dan dibersihkan oleh `wrangling_clean.py` dan notebook `01_data_wrangling_firaza.ipynb`:
-1. Duplikat SKU dengan spasi & huruf kecil (`" bj-001 "`) dan `min_stock = -5` pada `items` (`2` baris ditolak).
+Skrip `generate_simulation.py` menyisipkan **13 baris kotor + inkonsistensi teks** ke folder `data/raw/` untuk diuji dan dibersihkan oleh `wrangling_clean.py` dan notebook `01_data_wrangling_firaza.ipynb`:
+1. Duplikat SKU dengan spasi & huruf kecil (`" bj-001 "`), spasi pada `supplier_name`, `min_stock = -5`, serta `unit_price = -5000` pada `items` (`3` baris ditolak).
 2. Inkonsistensi spasi/kapitalisasi kanal (`"shopee "`, `"tiktok shop"`) dan SKU (`" bk-001 "`) pada `stock_movements` (dinormalisasi).
-3. Kuantitas `<= 0` (`0` dan `-10`), kanal invalid (`"Tokopedia"`), tipe mutasi invalid (`"Adjustment"`), *orphan* SKU (`"UNKNOWN-99"`), `Stock-Out` berlebih (`999`), serta timestamp kosong pada `stock_movements` (`7` baris ditolak).
+3. Kuantitas `<= 0` (`0` dan `-10`), kanal invalid (`"Tokopedia"`), tipe mutasi invalid (`"Adjustment"`), *orphan* SKU (`"UNKNOWN-99"`), `Stock-Out` berlebih (`999`), harga negatif (`unit_price = -500`, `total_price = -1000`), serta timestamp kosong pada `stock_movements` (`8` baris ditolak).
 4. `stock_opname` dengan `reason` kosong (`"   "`) serta ketidaksesuaian rumus `difference != actual_stock - system_stock` (`2` baris ditolak).
 
 ---

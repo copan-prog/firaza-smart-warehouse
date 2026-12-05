@@ -1,11 +1,12 @@
-sku,name,category,unit,initial_stock,current_stock,min_stock,created_at
-BJ-001,Handuk Bordir,Barang Jadi,pcs,120,84,30,2024-11-30T07:30:00+07:00
-BJ-002,Sajadah,Barang Jadi,pcs,95,18,30,2024-11-30T07:30:00+07:00
-BK-001,Box Hampers,Bahan Kemasan,pcs,140,12,40,2024-11-30T07:30:00+07:00
-BK-002,Pita Satin,Bahan Kemasan,pcs,90,8,20,2024-11-30T07:30:00+07:00
-BK-003,Paper Bag,Bahan Kemasan,pcs,90,28,25,2024-11-30T07:30:00+07:00
-BJ-003,Kartu Ucapan,Barang Jadi,pcs,150,55,50,2024-11-30T07:30:00+07:00
-BJ-004,Handuk Mandi,Barang Jadi,pcs,140,120,40,2024-11-30T07:30:00+07:00
-BJ-005,Pouch Kanvas,Barang Jadi,pcs,85,60,20,2024-11-30T07:30:00+07:00
- bj-001 ,  Handuk Bordir Duplikat  ,Barang Jadi,pcs,10,10,30,2026-11-29T14:00:00+07:00
-BJ-999,Item Uji Min Negatif,Barang Jadi,pcs,20,20,-5,2026-11-29T14:00:00+07:00
+sku,name,category,unit,initial_stock,current_stock,min_stock,supplier_name,unit_price,created_at
+BJ-001,Handuk Bordir,Barang Jadi,pcs,120,84,30,  CV Tekstil Harmoni  ,20000,2024-12-06T07:30:00+07:00
+BJ-002,Sajadah,Barang Jadi,pcs,95,18,30,Tenun Berkah Mandiri,35000,2024-12-06T07:30:00+07:00
+BK-001,Box Hampers,Bahan Kemasan,pcs,140,12,40,Zara Shopia,2000,2024-12-06T07:30:00+07:00
+BK-002,Pita Satin,Bahan Kemasan,pcs,90,8,20,Toko ABC,2000,2024-12-06T07:30:00+07:00
+BK-003,Paper Bag,Bahan Kemasan,pcs,90,28,25,Mitra Kemas Nusantara,3500,2024-12-06T07:30:00+07:00
+BJ-003,Kartu Ucapan,Barang Jadi,pcs,150,55,50,Percetakan Indah,1500,2024-12-06T07:30:00+07:00
+BJ-004,Handuk Mandi,Barang Jadi,pcs,140,120,40,CV Tekstil Harmoni,45000,2024-12-06T07:30:00+07:00
+BJ-005,Pouch Kanvas,Barang Jadi,pcs,85,60,20,Konveksi Karya Jaya,18000,2024-12-06T07:30:00+07:00
+ bj-001 ,  Handuk Bordir Duplikat  ,Barang Jadi,pcs,10,10,30,CV Tekstil Harmoni,20000,2026-12-05T14:00:00+07:00
+BJ-999,Item Uji Min Negatif,Barang Jadi,pcs,20,20,-5,Supplier Uji,1000,2026-12-05T14:00:00+07:00
+BJ-998,Item Uji Harga Negatif,Barang Jadi,pcs,10,10,5,Supplier Uji,-5000,2026-12-05T14:00:00+07:00

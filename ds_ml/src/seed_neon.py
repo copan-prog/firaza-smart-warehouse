@@ -159,8 +159,11 @@ def seed_postgres(db_url: str, reset: bool, apply_schema: bool) -> None:
             for _, row in items_df.iterrows():
                 cur.execute(
                     """
-                    INSERT INTO items (sku, name, category, unit, initial_stock, current_stock, min_stock, created_at)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    INSERT INTO items (
+                      sku, name, category, unit, initial_stock, current_stock,
+                      min_stock, supplier_name, unit_price, created_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     RETURNING id;
                     """,
                     (
@@ -171,6 +174,8 @@ def seed_postgres(db_url: str, reset: bool, apply_schema: bool) -> None:
                         int(row["initial_stock"]),
                         int(row["current_stock"]),
                         int(row["min_stock"]),
+                        "" if pd.isna(row.get("supplier_name", "")) else str(row.get("supplier_name", "")),
+                        int(row.get("unit_price", 0)),
                         row["created_at"],
                     ),
                 )
@@ -186,16 +191,22 @@ def seed_postgres(db_url: str, reset: bool, apply_schema: bool) -> None:
                 pkg_params,
             )
 
-            # 3. Insert stock_movements (streaming COPY agar ~18.000+ baris ter-upload < 1 detik ke Neon)
+            # 3. Insert stock_movements (streaming COPY agar ~15.000+ baris ter-upload < 1 detik ke Neon)
             with cur.copy(
-                "COPY stock_movements (item_id, movement_type, quantity, channel, notes, resulting_stock, created_at) FROM STDIN"
+                "COPY stock_movements (item_id, movement_type, quantity, channel, counterparty, unit_price, total_price, notes, resulting_stock, created_at) FROM STDIN"
             ) as copy:
                 for _, row in mov_df.iterrows():
+                    qty = int(row["quantity"])
+                    unit_p = int(row.get("unit_price", 0))
+                    total_p = int(row.get("total_price", qty * unit_p))
                     copy.write_row((
                         sku_to_id[row["sku"]],
                         row["movement_type"],
-                        int(row["quantity"]),
+                        qty,
                         row["channel"],
+                        "" if pd.isna(row.get("counterparty", "")) else str(row.get("counterparty", "")),
+                        unit_p,
+                        total_p,
                         "" if pd.isna(row["notes"]) else str(row["notes"]),
                         int(row["resulting_stock"]),
                         row["created_at"],
