@@ -36,6 +36,8 @@ Dokumen ini menjadi kamus data resmi untuk **5 tabel inti PostgreSQL Cloud (Neon
 | `initial_stock` | `INTEGER` | NO | `0` | `CHECK (initial_stock >= 0)` | Stok awal saat item didaftarkan atau awal periode simulasi | `120` |
 | `current_stock` | `INTEGER` | NO | `0` | `CHECK (current_stock >= 0)` | Stok sistem terkini (`initial + IN - OUT + opname_diff`) | `84` |
 | `min_stock` | `INTEGER` | NO | `0` | `CHECK (min_stock >= 0)` | Batas minimum aman (*safety stock*) acuan peringatan restock | `30` |
+| `supplier_name` | `VARCHAR(120)` | NO | `''` | - | Nama supplier pemasok utama item (input modal `Tambah/Edit Item`) | `"Zara Shopia"` |
+| `unit_price` | `INTEGER` | NO | `0` | `CHECK (unit_price >= 0)` | Harga satuan acuan dalam Rupiah / IDR (dipakai di `Inventory`, `Mengatur Kemasan`, & `Audit Stock`) | `20000` |
 | `is_active` | `BOOLEAN` | NO | `TRUE` | `INDEX (is_active, category, id)` | Penanda SKU aktif (*soft delete* menjaga riwayat tetap utuh) | `true` |
 | `created_at` | `TIMESTAMPTZ` | NO | `NOW()` | - | Waktu pembuatan master item | `"2024-11-30T07:30:00+07:00"` |
 | `updated_at` | `TIMESTAMPTZ` | NO | `NOW()` | Trigger `trg_items_updated_at` | Waktu terakhir metadata/stok diperbarui | `"2026-11-29T17:45:00+07:00"` |
@@ -64,7 +66,10 @@ Dokumen ini menjadi kamus data resmi untuk **5 tabel inti PostgreSQL Cloud (Neon
 | `item_id` | `INTEGER` | NO | - | `FK -> items(id) ON DELETE RESTRICT`, `INDEX` | Referensi ke `items.id` | `3` |
 | `movement_type` | `VARCHAR(16)` | NO | - | `CHECK (movement_type IN ('Stock-In', 'Stock-Out'))` | Jenis mutasi masuk atau keluar gudang | `"Stock-Out"` |
 | `quantity` | `INTEGER` | NO | - | `CHECK (quantity > 0)` | Jumlah unit bergerak (bilangan bulat `> 0`) | `6` |
-| `channel` | `VARCHAR(32)` | NO | - | `CHECK (channel IN ('Supplier', 'Shopee', 'TikTok Shop', 'Website', 'WhatsApp'))`, `INDEX` | Sumber pemasokan atau kanal penjualan | `"TikTok Shop"` |
+| `channel` | `VARCHAR(32)` | NO | - | `CHECK (channel IN ('Supplier', 'Shopee', 'TikTok Shop', 'Website', 'WhatsApp'))`, `INDEX` | Sumber pemasokan atau kanal penjualan baku | `"TikTok Shop"` |
+| `counterparty` | `VARCHAR(120)` | NO | `''` | - | Nama toko pemasok (`Stock-In`, mis. `"Toko ABC"`) atau nama pemesan/sumber order (`Stock-Out`, mis. `"Aldi Irawan"`) | `"Aldi Irawan"` |
+| `unit_price` | `INTEGER` | NO | `0` | `CHECK (unit_price >= 0)` | Harga satuan per unit saat transaksi berlangsung (Rupiah / IDR) | `20000` |
+| `total_price` | `INTEGER` | NO | `0` | `CHECK (total_price >= 0)` | Nilai total transaksi dalam Rupiah (`Total Harga` di KPI `Stock-In` / `Stock-Out`) | `45000` |
 | `notes` | `TEXT` | NO | `''` | - | Nomor PO supplier dinamis per tahun (`PO-YYYY-xxx`) atau ID pesanan kanal | `"PO-2025-041"` / `"#TTS-121-BK001"` |
 | `resulting_stock` | `INTEGER` | NO | - | `CHECK (resulting_stock >= 0)` | Snapshot saldo tepat setelah mutasi diproses | `12` |
 | `created_at` | `TIMESTAMPTZ` | NO | `NOW()` | `INDEX (created_at DESC, movement_type)` | Timestamp kejadian mutasi (WIB) | `"2026-11-26T12:15:00+07:00"` |

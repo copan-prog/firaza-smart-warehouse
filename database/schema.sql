@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS items (
   initial_stock INTEGER NOT NULL DEFAULT 0,
   current_stock INTEGER NOT NULL DEFAULT 0,
   min_stock INTEGER NOT NULL DEFAULT 0,
+  supplier_name VARCHAR(120) NOT NULL DEFAULT '',
+  unit_price INTEGER NOT NULL DEFAULT 0,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -41,6 +43,7 @@ CREATE TABLE IF NOT EXISTS items (
   CONSTRAINT chk_items_initial_stock_nonneg CHECK (initial_stock >= 0),
   CONSTRAINT chk_items_current_stock_nonneg CHECK (current_stock >= 0),
   CONSTRAINT chk_items_min_stock_nonneg CHECK (min_stock >= 0),
+  CONSTRAINT chk_items_unit_price_nonneg CHECK (unit_price >= 0),
   CONSTRAINT chk_items_deleted_consistency CHECK (
     (is_active = TRUE AND deleted_at IS NULL) OR
     (is_active = FALSE AND deleted_at IS NOT NULL)
@@ -60,6 +63,16 @@ CREATE TRIGGER trg_items_updated_at
   BEFORE UPDATE ON items
   FOR EACH ROW
   EXECUTE FUNCTION fn_set_updated_at();
+
+-- Migrasi idempoten agar database Neon eksisting tetap kompatibel tanpa reset struktur lama
+ALTER TABLE items ADD COLUMN IF NOT EXISTS supplier_name VARCHAR(120) NOT NULL DEFAULT '';
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit_price INTEGER NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_items_unit_price_nonneg') THEN
+    ALTER TABLE items ADD CONSTRAINT chk_items_unit_price_nonneg CHECK (unit_price >= 0);
+  END IF;
+END $$;
 
 -- ============================================================================
 -- TABEL 2: product_packaging_map (Relasi Kemasan Barang Jadi <-> Bahan Kemasan)
@@ -128,6 +141,16 @@ CREATE TRIGGER trg_ppm_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION fn_set_updated_at();
 
+-- Migrasi idempoten agar database Neon eksisting tetap kompatibel tanpa reset struktur lama
+ALTER TABLE items ADD COLUMN IF NOT EXISTS supplier_name VARCHAR(120) NOT NULL DEFAULT '';
+ALTER TABLE items ADD COLUMN IF NOT EXISTS unit_price INTEGER NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_items_unit_price_nonneg') THEN
+    ALTER TABLE items ADD CONSTRAINT chk_items_unit_price_nonneg CHECK (unit_price >= 0);
+  END IF;
+END $$;
+
 -- ============================================================================
 -- TABEL 3: stock_movements (Riwayat Mutasi Stock-In & Stock-Out + 5 Kanal)
 -- ============================================================================
@@ -137,6 +160,9 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   movement_type VARCHAR(16) NOT NULL,
   quantity INTEGER NOT NULL,
   channel VARCHAR(32) NOT NULL,
+  counterparty VARCHAR(120) NOT NULL DEFAULT '',
+  unit_price INTEGER NOT NULL DEFAULT 0,
+  total_price INTEGER NOT NULL DEFAULT 0,
   notes TEXT NOT NULL DEFAULT '',
   resulting_stock INTEGER NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -144,8 +170,24 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   CONSTRAINT chk_sm_movement_type CHECK (movement_type IN ('Stock-In', 'Stock-Out')),
   CONSTRAINT chk_sm_quantity_positive CHECK (quantity > 0),
   CONSTRAINT chk_sm_channel_valid CHECK (channel IN ('Supplier', 'Shopee', 'TikTok Shop', 'Website', 'WhatsApp')),
+  CONSTRAINT chk_sm_unit_price_nonneg CHECK (unit_price >= 0),
+  CONSTRAINT chk_sm_total_price_nonneg CHECK (total_price >= 0),
   CONSTRAINT chk_sm_resulting_stock_nonneg CHECK (resulting_stock >= 0)
 );
+
+-- Migrasi idempoten kolom counterparty & harga transaksi pada stock_movements
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS counterparty VARCHAR(120) NOT NULL DEFAULT '';
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS unit_price INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE stock_movements ADD COLUMN IF NOT EXISTS total_price INTEGER NOT NULL DEFAULT 0;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_sm_unit_price_nonneg') THEN
+    ALTER TABLE stock_movements ADD CONSTRAINT chk_sm_unit_price_nonneg CHECK (unit_price >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_sm_total_price_nonneg') THEN
+    ALTER TABLE stock_movements ADD CONSTRAINT chk_sm_total_price_nonneg CHECK (total_price >= 0);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_sm_item_created
   ON stock_movements (item_id, created_at DESC, id DESC);

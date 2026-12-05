@@ -1,5 +1,5 @@
 {
-  "anchor_date_wib": "2026-11-29",
+  "anchor_date_wib": "2026-12-05",
   "simulation_days": 730,
   "rng_seed": 20260313,
   "data_classification": "SIMULATED_SYNTHETIC (Non-confidential Firaza prototype)",
@@ -7,12 +7,17 @@
     {
       "table": "items",
       "issue": "duplicate_sku_and_whitespace",
-      "detail": "sku=' bj-001 ' menduplikasi BJ-001"
+      "detail": "sku=' bj-001 ' menduplikasi BJ-001 & spasi supplier_name"
     },
     {
       "table": "items",
       "issue": "negative_min_stock",
       "detail": "sku='BJ-999' memiliki min_stock=-5"
+    },
+    {
+      "table": "items",
+      "issue": "negative_unit_price",
+      "detail": "sku='BJ-998' memiliki unit_price=-5000"
     },
     {
       "table": "stock_movements",
@@ -47,6 +52,11 @@
     {
       "table": "stock_movements",
       "issue": "missing_timestamp",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "negative_price",
       "count": 1
     },
     {

@@ -62,3 +62,13 @@ SELECT * FROM v_packaging_bottleneck ORDER BY finished_item_id;
 
 -- 6. Cek Fitur Live 7/30 Hari (WIB)
 SELECT * FROM v_item_features_live ORDER BY item_id;
+
+-- 7. Cek Ringkasan Supplier & Nilai Harga Transaksi (Stock-In vs Stock-Out)
+SELECT
+  movement_type,
+  COUNT(*) AS total_tx,
+  SUM(quantity) AS total_units,
+  COALESCE(SUM(total_price::BIGINT), 0) AS total_value_idr
+FROM stock_movements
+GROUP BY movement_type
+ORDER BY movement_type;
