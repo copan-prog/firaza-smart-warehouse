@@ -1,7 +1,7 @@
 # Laporan Data Wrangling (Assessing & Cleaning) — Firaza (`A26-CS313`)
 
-- Waktu Eksekusi: `2026-12-05T19:51:14.077720`
-- Rentang Hari Bersih (`stock_movements`): **730 hari** (`2024-12-06` s.d. `2026-12-05`)
+- Waktu Eksekusi: `2026-12-09T16:19:09.712640`
+- Rentang Hari Bersih (`stock_movements`): **730 hari** (`2024-12-10` s.d. `2026-12-09`)
 - Kanal Tervalidasi: `Shopee, Supplier, TikTok Shop, Website, WhatsApp`
 
 ## 1. Ringkasan Sebelum vs Sesudah Cleaning
@@ -10,7 +10,7 @@
 | :--- | :---: | :---: | :---: |
 | `items` | 11 | 8 | 3 |
 | `product_packaging_map` | 4 | 4 | 0 |
-| `stock_movements` | 15857 | 15849 | 8 |
+| `stock_movements` | 15778 | 15770 | 8 |
 | `stock_opname` | 28 | 26 | 2 |
 
 ## 2. Temuan Assessing & Penanganan Anomali
@@ -32,11 +32,11 @@
     "self_reference_rows": 0
   },
   "stock_movements": {
-    "raw_rows": 15857,
-    "whitespace_or_casing_issues": 2,
+    "raw_rows": 15778,
+    "whitespace_or_casing_issues": 3,
     "non_positive_quantity": 2,
     "invalid_movement_type": 1,
-    "invalid_channel": 1,
+    "blank_channel": 1,
     "orphan_item_sku": 1,
     "missing_or_invalid_timestamp": 1,
     "negative_price": 1
@@ -57,16 +57,16 @@
 | `items` | 8 | `BJ-001` | duplicate_sku |
 | `items` | 9 | `BJ-999` | negative_initial_or_min_stock |
 | `items` | 10 | `BJ-998` | negative_unit_price |
-| `stock_movements` | 15849 | `BK-001` | non_positive_quantity |
-| `stock_movements` | 15850 | `BK-002` | non_positive_quantity |
-| `stock_movements` | 15851 | `BJ-001` | invalid_channel:Tokopedia |
-| `stock_movements` | 15852 | `BJ-002` | invalid_movement_type:Adjustment |
-| `stock_movements` | 15853 | `UNKNOWN-99` | orphan_sku |
-| `stock_movements` | 15855 | `BJ-004` | missing_or_invalid_timestamp |
-| `stock_movements` | 15856 | `BJ-001` | negative_price |
+| `stock_movements` | 15770 | `BK-001` | non_positive_quantity |
+| `stock_movements` | 15771 | `BK-002` | non_positive_quantity |
+| `stock_movements` | 15772 | `BJ-001` | blank_channel |
+| `stock_movements` | 15773 | `BJ-002` | invalid_movement_type:Adjustment |
+| `stock_movements` | 15774 | `UNKNOWN-99` | orphan_sku |
+| `stock_movements` | 15776 | `BJ-004` | missing_or_invalid_timestamp |
+| `stock_movements` | 15777 | `BJ-001` | negative_price |
 | `stock_opname` | 26 | `BJ-001` | blank_reason |
 | `stock_opname` | 27 | `BJ-003` | difference_formula_mismatch |
-| `stock_movements` | 15854 | `BK-001` | stock_out_exceeds_available (qty=999 > stock=15) |
+| `stock_movements` | 15775 | `BK-001` | stock_out_exceeds_available (qty=999 > stock=12) |
 
 ## 4. Verifikasi Invarian Stok (`current_stock == initial + IN - OUT + opname_diff`)
 

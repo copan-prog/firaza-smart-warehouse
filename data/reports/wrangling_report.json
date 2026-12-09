@@ -1,5 +1,5 @@
 {
-  "executed_at": "2026-12-05T19:51:14.077720",
+  "executed_at": "2026-12-09T16:19:09.712640",
   "assessing": {
     "items": {
       "raw_rows": 11,
@@ -16,11 +16,11 @@
       "self_reference_rows": 0
     },
     "stock_movements": {
-      "raw_rows": 15857,
-      "whitespace_or_casing_issues": 2,
+      "raw_rows": 15778,
+      "whitespace_or_casing_issues": 3,
       "non_positive_quantity": 2,
       "invalid_movement_type": 1,
-      "invalid_channel": 1,
+      "blank_channel": 1,
       "orphan_item_sku": 1,
       "missing_or_invalid_timestamp": 1,
       "negative_price": 1
@@ -53,43 +53,43 @@
     },
     {
       "table": "stock_movements",
-      "raw_index": 15849,
+      "raw_index": 15770,
       "sku": "BK-001",
       "reason": "non_positive_quantity"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15850,
+      "raw_index": 15771,
       "sku": "BK-002",
       "reason": "non_positive_quantity"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15851,
+      "raw_index": 15772,
       "sku": "BJ-001",
-      "reason": "invalid_channel:Tokopedia"
+      "reason": "blank_channel"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15852,
+      "raw_index": 15773,
       "sku": "BJ-002",
       "reason": "invalid_movement_type:Adjustment"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15853,
+      "raw_index": 15774,
       "sku": "UNKNOWN-99",
       "reason": "orphan_sku"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15855,
+      "raw_index": 15776,
       "sku": "BJ-004",
       "reason": "missing_or_invalid_timestamp"
     },
     {
       "table": "stock_movements",
-      "raw_index": 15856,
+      "raw_index": 15777,
       "sku": "BJ-001",
       "reason": "negative_price"
     },
@@ -107,22 +107,22 @@
     },
     {
       "table": "stock_movements",
-      "raw_index": 15854,
+      "raw_index": 15775,
       "sku": "BK-001",
-      "reason": "stock_out_exceeds_available (qty=999 > stock=15)"
+      "reason": "stock_out_exceeds_available (qty=999 > stock=12)"
     }
   ],
   "clean_summary": {
     "row_counts": {
       "items": 8,
       "product_packaging_map": 4,
-      "stock_movements": 15849,
+      "stock_movements": 15770,
       "stock_opname": 26
     },
     "movement_days": 730,
     "unique_active_days": 730,
-    "first_day": "2024-12-06",
-    "last_day": "2026-12-05",
+    "first_day": "2024-12-10",
+    "last_day": "2026-12-09",
     "channels_present": [
       "Shopee",
       "Supplier",

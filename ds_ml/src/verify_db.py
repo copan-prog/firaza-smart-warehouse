@@ -34,7 +34,8 @@ def verify_offline() -> tuple[int, int, int, int]:
     assert (mov_df["quantity"] > 0).all(), "Terdapat quantity <= 0!"
     assert {"counterparty", "unit_price", "total_price"}.issubset(mov_df.columns), "Kolom counterparty/harga belum ada di stock_movements.csv!"
     assert (mov_df["unit_price"] >= 0).all() and (mov_df["total_price"] >= 0).all(), "Terdapat harga transaksi < 0!"
-    assert set(mov_df["channel"].unique()) == set(VALID_CHANNELS), f"Kanal belum lengkap 5 kanal: {mov_df['channel'].unique()}"
+    assert (mov_df["channel"].astype(str).str.strip() != "").all(), "Terdapat channel kosong!"
+    assert set(VALID_CHANNELS).issubset(set(mov_df["channel"].unique())), f"Kanal dasar simulasi belum lengkap: {mov_df['channel'].unique()}"
     assert (op_df["reason"].astype(str).str.strip() != "").all(), "Terdapat alasan opname kosong!"
     assert ((op_df["actual_stock"] - op_df["system_stock"]) == op_df["difference"]).all(), "Rumus difference opname salah!"
 
@@ -126,7 +127,7 @@ def verify_postgres_live(db_url: str, expected_counts: tuple[int, int, int, int]
                 ("min_stock_negative", "INSERT INTO items (sku, name, category, min_stock) VALUES ('TEST-NEG', 'Test', 'Barang Jadi', -5);"),
                 ("duplicate_active_sku", "INSERT INTO items (sku, name, category) VALUES ('bj-001', 'Dup', 'Barang Jadi');"),
                 ("quantity_zero", f"INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES ({sample_item_id}, 'Stock-Out', 0, 'Shopee', 10);"),
-                ("invalid_channel", f"INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES ({sample_item_id}, 'Stock-Out', 1, 'Tokopedia', 10);"),
+                ("blank_channel", f"INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES ({sample_item_id}, 'Stock-Out', 1, '   ', 10);"),
                 ("blank_opname_reason", f"INSERT INTO stock_opname (item_id, system_stock, actual_stock, difference, reason) VALUES ({sample_item_id}, 10, 8, -2, '   ');"),
                 ("wrong_opname_diff", f"INSERT INTO stock_opname (item_id, system_stock, actual_stock, difference, reason) VALUES ({sample_item_id}, 10, 8, 99, 'Salah hitung');"),
                 ("orphan_item_fk", "INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES (999999, 'Stock-Out', 1, 'Shopee', 0);"),
@@ -145,11 +146,21 @@ def verify_postgres_live(db_url: str, expected_counts: tuple[int, int, int, int]
                     cur.execute("RELEASE SAVEPOINT sp_test;")
                 assert rejected, f"Constraint PostgreSQL GAGAL menolak anomali: {test_name}"
 
+            # Uji positif: pastikan ketikan bebas channel baru (saran FS) DITERIMA oleh PostgreSQL Neon
+            for custom_ch in ("Toko ABC", "Aldi Irawan (WhatsApp)"):
+                cur.execute("SAVEPOINT sp_custom_ch;")
+                cur.execute(
+                    f"INSERT INTO stock_movements (item_id, movement_type, quantity, channel, resulting_stock) VALUES ({sample_item_id}, 'Stock-Out', 1, %s, 10);",
+                    (custom_ch,),
+                )
+                cur.execute("ROLLBACK TO SAVEPOINT sp_custom_ch;")
+                cur.execute("RELEASE SAVEPOINT sp_custom_ch;")
+
         conn.rollback()
 
     print(
         f"LIVE NEON VERIFY PASSED: counts={counts}, bottleneck={bn_cnt}, "
-        f"0 discrepancies, {len(negative_tests)}/{len(negative_tests)} anomaly constraints rejected cleanly."
+        f"0 discrepancies, {len(negative_tests)}/{len(negative_tests)} anomaly constraints rejected cleanly, custom channels accepted."
     )
 
 

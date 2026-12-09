@@ -593,7 +593,7 @@ def inject_raw_anomalies(
     dirty_movs = pd.DataFrame([
         {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 0, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 2000, "total_price": 0, "notes": "QTY-ZERO", "resulting_stock": 12, "created_at": anchor_str},
         {"sku": "BK-002", "movement_type": "Stock-In", "quantity": -10, "channel": "Supplier", "counterparty": "Toko ABC", "unit_price": 2000, "total_price": 0, "notes": "QTY-NEG", "resulting_stock": 8, "created_at": anchor_str},
-        {"sku": "BJ-001", "movement_type": "Stock-Out", "quantity": 3, "channel": "Tokopedia", "counterparty": "Pembeli Tokopedia", "unit_price": 20000, "total_price": 60000, "notes": "INVALID-CH", "resulting_stock": 81, "created_at": anchor_str},
+        {"sku": "BJ-001", "movement_type": "Stock-Out", "quantity": 3, "channel": "   ", "counterparty": "Pembeli", "unit_price": 20000, "total_price": 60000, "notes": "BLANK-CH", "resulting_stock": 81, "created_at": anchor_str},
         {"sku": "BJ-002", "movement_type": "Adjustment", "quantity": 5, "channel": "Website", "counterparty": "Pelanggan Website", "unit_price": 35000, "total_price": 175000, "notes": "INVALID-TYPE", "resulting_stock": 23, "created_at": anchor_str},
         {"sku": "UNKNOWN-99", "movement_type": "Stock-Out", "quantity": 2, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 1000, "total_price": 2000, "notes": "ORPHAN-FK", "resulting_stock": 0, "created_at": anchor_str},
         {"sku": "BK-001", "movement_type": "Stock-Out", "quantity": 999, "channel": "Shopee", "counterparty": "Pembeli Shopee", "unit_price": 2000, "total_price": 1998000, "notes": "OVER-STOCK", "resulting_stock": 0, "created_at": anchor_str},
@@ -603,7 +603,7 @@ def inject_raw_anomalies(
     manifest.extend([
         {"table": "stock_movements", "issue": "channel_and_sku_whitespace_casing", "count": 3},
         {"table": "stock_movements", "issue": "quantity_zero_or_negative", "count": 2},
-        {"table": "stock_movements", "issue": "invalid_channel_tokopedia", "count": 1},
+        {"table": "stock_movements", "issue": "blank_channel", "count": 1},
         {"table": "stock_movements", "issue": "invalid_movement_type_adjustment", "count": 1},
         {"table": "stock_movements", "issue": "orphan_sku_unknown", "count": 1},
         {"table": "stock_movements", "issue": "stock_out_exceeds_available", "count": 1},

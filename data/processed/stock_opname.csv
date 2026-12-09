@@ -1,27 +1,27 @@
 sku,system_stock,actual_stock,difference,reason,audited_at
-BJ-001,57,57,0,Audit awal tahun buku sesuai hasil hitung,2024-12-30T10:15:00+07:00
-BK-001,61,59,-2,2 box penyok akibat penumpukan rak akhir tahun,2025-01-29T11:00:00+07:00
-BJ-002,37,38,1,1 pcs sajadah retur pembatalan COD belum tercatat,2025-02-28T14:20:00+07:00
-BK-002,62,61,-1,1 roll pita terpakai untuk sampel foto katalog Ramadan,2025-03-30T09:45:00+07:00
-BJ-003,52,50,-2,2 kartu ucapan rusak terkena lembap,2025-04-29T15:10:00+07:00
-BJ-004,56,56,0,Audit bulanan pasca Lebaran sesuai hasil hitung,2025-05-29T10:30:00+07:00
-BK-003,26,28,2,2 paper bag sisa event belum terinput kembali,2025-06-28T13:15:00+07:00
-BJ-005,13,12,-1,1 pouch cacat jahitan dipisahkan ke barang reject,2025-07-28T11:40:00+07:00
-BK-001,63,61,-2,2 box penyok saat pengiriman supplier,2025-08-27T10:00:00+07:00
-BJ-001,24,25,1,1 handuk ditemukan di rak pengemasan,2025-09-26T14:50:00+07:00
-BJ-002,41,41,0,Audit bulanan kuartal 3 sesuai hasil hitung,2025-10-26T09:30:00+07:00
-BK-002,35,34,-1,1 pita kusut tidak layak kirim,2025-11-25T16:05:00+07:00
-BJ-003,100,102,2,2 kartu terselip di laci meja packing Nataru,2025-12-25T11:20:00+07:00
-BK-003,24,22,-2,2 paper bag robek saat penataan gudang awal tahun,2026-01-24T10:45:00+07:00
-BJ-004,29,30,1,1 handuk mandi retur tukar warna belum dicatat,2026-02-23T13:35:00+07:00
-BJ-005,16,16,0,Audit bulanan jelang puncak Lebaran sesuai hitung fisik,2026-03-25T10:10:00+07:00
-BJ-002,47,45,-2,2 sajadah terkirim sebagai bonus paket korporat,2026-04-24T15:25:00+07:00
-BK-001,48,47,-1,1 box hampers terkena tumpahan lem,2026-05-24T11:15:00+07:00
-BK-001,44,42,-2,2 box penyok saat pengiriman supplier,2026-07-13T10:20:00+07:00
-BJ-002,13,14,1,1 pcs retur batal kirim belum dicatat,2026-08-12T14:10:00+07:00
-BK-002,46,45,-1,1 roll pita terpakai sampel foto produk,2026-09-11T11:05:00+07:00
-BK-003,24,23,-1,1 paper bag robek di rak penyimpanan,2026-10-11T15:30:00+07:00
-BJ-003,70,72,2,2 kartu ditemukan di rak arsip hampers,2026-11-07T10:45:00+07:00
-BJ-004,81,81,0,Sesuai hasil hitung,2026-11-30T11:30:00+07:00
-BJ-005,67,69,2,Retur belum tercatat,2026-12-02T09:00:00+07:00
-BK-001,26,24,-2,2 box penyok saat penyimpanan,2026-12-04T10:15:00+07:00
+BJ-001,38,38,0,Audit awal tahun buku sesuai hasil hitung,2025-01-03T10:15:00+07:00
+BK-001,75,73,-2,2 box penyok akibat penumpukan rak akhir tahun,2025-02-02T11:00:00+07:00
+BJ-002,30,31,1,1 pcs sajadah retur pembatalan COD belum tercatat,2025-03-04T14:20:00+07:00
+BK-002,31,30,-1,1 roll pita terpakai untuk sampel foto katalog Ramadan,2025-04-03T09:45:00+07:00
+BJ-003,43,41,-2,2 kartu ucapan rusak terkena lembap,2025-05-03T15:10:00+07:00
+BJ-004,21,21,0,Audit bulanan pasca Lebaran sesuai hasil hitung,2025-06-02T10:30:00+07:00
+BK-003,26,28,2,2 paper bag sisa event belum terinput kembali,2025-07-02T13:15:00+07:00
+BJ-005,25,24,-1,1 pouch cacat jahitan dipisahkan ke barang reject,2025-08-01T11:40:00+07:00
+BK-001,30,28,-2,2 box penyok saat pengiriman supplier,2025-08-31T10:00:00+07:00
+BJ-001,41,42,1,1 handuk ditemukan di rak pengemasan,2025-09-30T14:50:00+07:00
+BJ-002,60,60,0,Audit bulanan kuartal 3 sesuai hasil hitung,2025-10-30T09:30:00+07:00
+BK-002,27,26,-1,1 pita kusut tidak layak kirim,2025-11-29T16:05:00+07:00
+BJ-003,109,111,2,2 kartu terselip di laci meja packing Nataru,2025-12-29T11:20:00+07:00
+BK-003,16,14,-2,2 paper bag robek saat penataan gudang awal tahun,2026-01-28T10:45:00+07:00
+BJ-004,22,23,1,1 handuk mandi retur tukar warna belum dicatat,2026-02-27T13:35:00+07:00
+BJ-005,28,28,0,Audit bulanan jelang puncak Lebaran sesuai hitung fisik,2026-03-29T10:10:00+07:00
+BJ-002,21,19,-2,2 sajadah terkirim sebagai bonus paket korporat,2026-04-28T15:25:00+07:00
+BK-001,22,21,-1,1 box hampers terkena tumpahan lem,2026-05-28T11:15:00+07:00
+BK-001,26,24,-2,2 box penyok saat pengiriman supplier,2026-07-17T10:20:00+07:00
+BJ-002,64,65,1,1 pcs retur batal kirim belum dicatat,2026-08-16T14:10:00+07:00
+BK-002,38,37,-1,1 roll pita terpakai sampel foto produk,2026-09-15T11:05:00+07:00
+BK-003,38,37,-1,1 paper bag robek di rak penyimpanan,2026-10-15T15:30:00+07:00
+BJ-003,45,47,2,2 kartu ditemukan di rak arsip hampers,2026-11-11T10:45:00+07:00
+BJ-004,71,71,0,Sesuai hasil hitung,2026-12-04T11:30:00+07:00
+BJ-005,67,69,2,Retur belum tercatat,2026-12-06T09:00:00+07:00
+BK-001,24,22,-2,2 box penyok saat penyimpanan,2026-12-08T10:15:00+07:00

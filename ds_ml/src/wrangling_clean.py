@@ -61,7 +61,7 @@ def assess_raw_data(
     valid_item_sku_set = set(norm_skus[norm_skus != ""])
     mov_sku_norm = mov_df["sku"].map(lambda x: _safe_str(x).upper())
     mov_ch_raw = mov_df["channel"].map(lambda x: "" if pd.isna(x) else str(x))
-    mov_ch_norm = mov_ch_raw.map(lambda x: CHANNEL_CANONICAL.get(x.strip().lower(), ""))
+    mov_ch_norm = mov_ch_raw.map(lambda x: CHANNEL_CANONICAL.get(x.strip().lower(), x.strip()))
     mov_qty = pd.to_numeric(mov_df["quantity"], errors="coerce")
     mov_ts = pd.to_datetime(mov_df["created_at"], errors="coerce")
     mov_up = pd.to_numeric(mov_df["unit_price"], errors="coerce").fillna(0) if "unit_price" in mov_df.columns else pd.Series(0, index=mov_df.index)
@@ -97,7 +97,7 @@ def assess_raw_data(
             ),
             "non_positive_quantity": int((mov_qty.fillna(0) <= 0).sum()),
             "invalid_movement_type": int((~mov_df["movement_type"].map(_safe_str).isin(VALID_MOVEMENT_TYPES)).sum()),
-            "invalid_channel": int((mov_ch_norm == "").sum()),
+            "blank_channel": int((mov_ch_norm == "").sum()),
             "orphan_item_sku": int((~mov_sku_norm.isin(valid_item_sku_set)).sum()),
             "missing_or_invalid_timestamp": int(mov_ts.isna().sum()),
             "negative_price": neg_mov_price,
@@ -218,7 +218,8 @@ def clean_and_reconcile_events(
         sku = _safe_str(row.get("sku")).upper()
         mtype = _safe_str(row.get("movement_type"))
         ch_raw = _safe_str(row.get("channel"))
-        ch = CHANNEL_CANONICAL.get(ch_raw.lower(), "")
+        # Normalisasi 5 kanal dasar bila cocok; nilai baru ketikan user (FE/BE) tetap diizinkan asal non-kosong
+        ch = CHANNEL_CANONICAL.get(ch_raw.lower(), ch_raw)
         counterparty = _safe_str(row.get("counterparty", ""))
         notes = _safe_str(row.get("notes"))
         ts = pd.to_datetime(row.get("created_at"), errors="coerce")
@@ -244,7 +245,7 @@ def clean_and_reconcile_events(
             dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "negative_price"})
             continue
         if not ch:
-            dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": f"invalid_channel:{ch_raw}"})
+            dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "blank_channel"})
             continue
         if pd.isna(ts):
             dropped.append({"table": "stock_movements", "raw_index": int(idx), "sku": sku, "reason": "missing_or_invalid_timestamp"})
