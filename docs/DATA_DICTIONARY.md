@@ -14,7 +14,7 @@ Dokumen ini menjadi kamus data resmi untuk **5 tabel inti PostgreSQL Cloud (Neon
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `items` | `BASE TABLE` | Master data Barang Jadi & Bahan Kemasan (`is_active` mendukung *soft delete*) | `/items`, `/dashboard` KPI 1, `Overlay · Tambah/Edit/Hapus item` |
 | 2 | `product_packaging_map` | `BASE TABLE` | Relasi *many-to-many* kebutuhan komponen kemasan per 1 unit Barang Jadi | `/items` (`Atur kemasan`), `/dashboard` KPI 4, `Overlay · Relasi kemasan` |
-| 3 | `stock_movements` | `BASE TABLE` | Log mutasi harian (`Stock-In` / `Stock-Out`) lintas 5 kanal | `/transactions`, `/dashboard` Grafik bar `7 hari \| 30 hari` |
+| 3 | `stock_movements` | `BASE TABLE` | Log mutasi harian (`Stock-In` / `Stock-Out`) lintas kanal, supplier, & sumber order | `/transactions`, `/dashboard` Grafik `Report Stock` |
 | 4 | `stock_opname` | `BASE TABLE` | Jejak audit pemeriksaan stok fisik gudang (`Selisih = Fisik - Sistem`) | `/stock-opname` |
 | 5 | `ai_predictions_log` | `BASE TABLE` | Riwayat hasil klasifikasi 3 kelas ML, metrik 30 hari, & ringkasan Gen-AI | `/dashboard` AI Card & Tabel Prioritas, `Overlay · Alasan AI` |
 | V1 | `v_packaging_bottleneck` | `VIEW` *(read-only)* | Agregasi kapasitas rakit paket (`MIN(FLOOR(pkg.current_stock / qty_per_unit))`) | KPI `Bottleneck kemasan` & modal `Relasi kemasan` |
@@ -66,7 +66,7 @@ Dokumen ini menjadi kamus data resmi untuk **5 tabel inti PostgreSQL Cloud (Neon
 | `item_id` | `INTEGER` | NO | - | `FK -> items(id) ON DELETE RESTRICT`, `INDEX` | Referensi ke `items.id` | `3` |
 | `movement_type` | `VARCHAR(16)` | NO | - | `CHECK (movement_type IN ('Stock-In', 'Stock-Out'))` | Jenis mutasi masuk atau keluar gudang | `"Stock-Out"` |
 | `quantity` | `INTEGER` | NO | - | `CHECK (quantity > 0)` | Jumlah unit bergerak (bilangan bulat `> 0`) | `6` |
-| `channel` | `VARCHAR(32)` | NO | - | `CHECK (channel IN ('Supplier', 'Shopee', 'TikTok Shop', 'Website', 'WhatsApp'))`, `INDEX` | Sumber pemasokan atau kanal penjualan baku | `"TikTok Shop"` |
+| `channel` | `VARCHAR(120)` | NO | - | `CHECK (btrim(channel) <> '')`, `INDEX`, `INDEX (movement_type, channel)` | Sumber pemasokan atau kanal/sumber order (mendukung ketikan nilai baru dari dropdown FE/BE via `SELECT DISTINCT` serta 5 kanal dasar simulasi) | `"TikTok Shop"` / `"Toko ABC"` |
 | `counterparty` | `VARCHAR(120)` | NO | `''` | - | Nama toko pemasok (`Stock-In`, mis. `"Toko ABC"`) atau nama pemesan/sumber order (`Stock-Out`, mis. `"Aldi Irawan"`) | `"Aldi Irawan"` |
 | `unit_price` | `INTEGER` | NO | `0` | `CHECK (unit_price >= 0)` | Harga satuan per unit saat transaksi berlangsung (Rupiah / IDR) | `20000` |
 | `total_price` | `INTEGER` | NO | `0` | `CHECK (total_price >= 0)` | Nilai total transaksi dalam Rupiah (`Total Harga` di KPI `Stock-In` / `Stock-Out`) | `45000` |

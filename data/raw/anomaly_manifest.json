@@ -1,5 +1,5 @@
 {
-  "anchor_date_wib": "2026-12-05",
+  "anchor_date_wib": "2026-12-09",
   "simulation_days": 730,
   "rng_seed": 20260313,
   "data_classification": "SIMULATED_SYNTHETIC (Non-confidential Firaza prototype)",
@@ -31,7 +31,7 @@
     },
     {
       "table": "stock_movements",
-      "issue": "invalid_channel_tokopedia",
+      "issue": "blank_channel",
       "count": 1
     },
     {
