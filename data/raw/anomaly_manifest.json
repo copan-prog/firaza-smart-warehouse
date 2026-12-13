@@ -1,0 +1,73 @@
+{
+  "anchor_date_wib": "2026-12-09",
+  "simulation_days": 730,
+  "rng_seed": 20260313,
+  "data_classification": "SIMULATED_SYNTHETIC (Non-confidential Firaza prototype)",
+  "injected_anomalies": [
+    {
+      "table": "items",
+      "issue": "duplicate_sku_and_whitespace",
+      "detail": "sku=' bj-001 ' menduplikasi BJ-001 & spasi supplier_name"
+    },
+    {
+      "table": "items",
+      "issue": "negative_min_stock",
+      "detail": "sku='BJ-999' memiliki min_stock=-5"
+    },
+    {
+      "table": "items",
+      "issue": "negative_unit_price",
+      "detail": "sku='BJ-998' memiliki unit_price=-5000"
+    },
+    {
+      "table": "stock_movements",
+      "issue": "channel_and_sku_whitespace_casing",
+      "count": 3
+    },
+    {
+      "table": "stock_movements",
+      "issue": "quantity_zero_or_negative",
+      "count": 2
+    },
+    {
+      "table": "stock_movements",
+      "issue": "blank_channel",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "invalid_movement_type_adjustment",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "orphan_sku_unknown",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "stock_out_exceeds_available",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "missing_timestamp",
+      "count": 1
+    },
+    {
+      "table": "stock_movements",
+      "issue": "negative_price",
+      "count": 1
+    },
+    {
+      "table": "stock_opname",
+      "issue": "blank_reason",
+      "count": 1
+    },
+    {
+      "table": "stock_opname",
+      "issue": "difference_formula_mismatch",
+      "count": 1
+    }
+  ]
+}
