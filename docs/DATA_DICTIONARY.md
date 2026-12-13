@@ -1,4 +1,4 @@
-# Data Dictionary — Firaza Smart Warehouse & Inventory Management (`A26-CS313`)
+# Data Dictionary - Firaza Smart Warehouse & Inventory Management (`A26-CS313`)
 
 Dokumen ini menjadi kamus data resmi untuk **5 tabel inti PostgreSQL Cloud (Neon)**, **2 helper views**, fitur *Machine Learning* (Backup AE), dan label 3 kelas prioritas restock.
 

@@ -1,9 +1,5 @@
 # Sumber Data, Asumsi Simulasi, & Keterbatasan — Firaza (`A26-CS313`)
 
-Dokumen ini disusun untuk mematuhi aturan wajib **ASAH 2026 Capstone Playbook** dan **Checklist Tech Stack (`TS-M10`, `TS-S32`, `TS-S34`)**:
-> *Dilarang menyajikan data simulasi/dummy atau data publik seolah-olah merupakan data operasional nyata UMKM, dan seluruh sumber serta asumsi pembuatannya wajib didokumentasikan secara transparan.*
-
----
 
 ## 1. Status Data & Sumber Referensi
 
