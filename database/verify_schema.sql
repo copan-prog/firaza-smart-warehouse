@@ -1,7 +1,6 @@
--- ============================================================================
+
 -- Skrip Verifikasi Skema, KPI, dan Konsistensi Data PostgreSQL (Neon)
 -- Jalankan di Neon SQL Editor setelah schema.sql (dan nanti setelah seeding).
--- ============================================================================
 
 -- 1. Verifikasi tepat 5 tabel inti tersedia
 SELECT table_name
