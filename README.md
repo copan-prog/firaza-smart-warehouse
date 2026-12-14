@@ -64,8 +64,9 @@ firaza-smart-warehouse/
    uv run python src/seed_neon.py --reset
    uv run python src/verify_db.py
    ```
+   - Skema SQL lengkap tersedia di `database/schema.sql`, kueri verifikasi di `database/verify_schema.sql`, dataset bersih (`15.770` mutasi / 2 tahun) di `data/processed/`, dan laporan kualitas di `data/reports/WRANGLING_REPORT.md`.
    - Notebook wrangling lengkap tersedia di `ds_ml/notebooks/01_data_wrangling_firaza.ipynb`.
-   - Rincian skema, asumsi data simulasi 2 tahun, dan pertanyaan bisnis tersedia di `docs/DATA_DICTIONARY.md`, `docs/DATA_ASSUMPTIONS_AND_SOURCES.md`, dan `docs/Pertanyaan_Bisnis_Firaza_A26-CS313.xlsx`.
+   - Rincian kamus data, asumsi data simulasi 2 tahun, dan pertanyaan bisnis tersedia di `docs/DATA_DICTIONARY.md`, `docs/DATA_ASSUMPTIONS_AND_SOURCES.md`, dan `docs/Pertanyaan_Bisnis_Firaza_A26-CS313.xlsx`.
 4. **Instal dependensi & jalankan per layanan aplikasi (FS):**
    - **Frontend (`frontend/`):** `npm install` lalu `npm run dev`
    - **Backend (`backend/`):** `npm install` lalu `npm run dev`
