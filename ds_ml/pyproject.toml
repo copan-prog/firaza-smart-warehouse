@@ -1,0 +1,18 @@
+[project]
+name = "firaza-ds-ml"
+version = "0.1.0"
+description = "Environment Data Science Firaza (PostgreSQL Neon, Simulasi Dataset, Wrangling, EDA & Modeling)"
+requires-python = ">=3.11"
+dependencies = [
+    "ipykernel>=6.29.0",
+    "matplotlib>=3.9.0",
+    "nbclient>=0.10.0",
+    "nbformat>=5.10.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "psycopg[binary]>=3.2.0",
+    "python-dotenv>=1.0.1",
+]
+
+[tool.uv]
+package = false
