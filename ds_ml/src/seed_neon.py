@@ -19,8 +19,6 @@ import os
 import uuid
 
 import pandas as pd
-import psycopg
-from dotenv import load_dotenv
 
 from config import (
     DATA_PROCESSED_DIR,
@@ -137,6 +135,8 @@ def seed_postgres(db_url: str, reset: bool, apply_schema: bool) -> None:
     op_df = pd.read_csv(DATA_PROCESSED_DIR / "stock_opname.csv")
     preds, ai_summary = compute_initial_predictions(items_df, pkg_df, mov_df)
     batch_id = f"seed-{uuid.uuid4().hex[:12]}"
+
+    import psycopg
 
     with psycopg.connect(db_url) as conn:
         with conn.cursor() as cur:
@@ -271,7 +271,13 @@ def seed_postgres(db_url: str, reset: bool, apply_schema: bool) -> None:
 
 
 def main() -> None:
-    load_dotenv(PROJECT_ROOT / ".env")
+    try:
+        from dotenv import load_dotenv
+    except ImportError:
+        load_dotenv = None
+
+    if load_dotenv is not None:
+        load_dotenv(PROJECT_ROOT / ".env")
     parser = argparse.ArgumentParser(description="Seed PostgreSQL Neon dengan data bersih di data/processed/.")
     parser.add_argument("--db-url", type=str, default=os.getenv("DATABASE_URL", ""), help="Connection string Neon (default dari .env).")
     parser.add_argument("--dry-run", action="store_true", help="Validasi CSV dan tampilkan preview metrik tanpa menulis ke Neon.")
