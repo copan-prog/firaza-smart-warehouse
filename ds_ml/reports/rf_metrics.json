@@ -2,10 +2,10 @@
   "model_family": "RandomForestClassifier",
   "pic": "Atiam Tio Wandi (DS001B6Y0279)",
   "team_id": "A26-CS313",
-  "generated_at_wib": "2026-12-15T21:50:19.868847+07:00",
+  "generated_at_wib": "2026-12-16T15:41:09.360148+07:00",
   "random_seed": 20260313,
-  "sklearn_version": "1.9.0",
-  "joblib_version": "1.5.3",
+  "sklearn_version": "1.10.0",
+  "joblib_version": "1.6.0",
   "split_ratios": {
     "train": 0.7,
     "val": 0.15,
@@ -1066,7 +1066,7 @@
       ],
       "artifact": {
         "relative_path": "ds_ml/models/rf_h3_candidate.joblib",
-        "size_kb": 804.19,
+        "size_kb": 834.0,
         "reload_parity_verified": true,
         "note": "File *.joblib diabaikan oleh .gitignore; unggah artefak pemenang final ke Google Drive ASAH."
       }
@@ -2120,7 +2120,7 @@
       ],
       "artifact": {
         "relative_path": "ds_ml/models/rf_h7_candidate.joblib",
-        "size_kb": 491.85,
+        "size_kb": 511.08,
         "reload_parity_verified": true,
         "note": "File *.joblib diabaikan oleh .gitignore; unggah artefak pemenang final ke Google Drive ASAH."
       }
