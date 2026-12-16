@@ -177,6 +177,8 @@ export default function PackagingMapModal({
     }, 0);
   }, [rows, packagingItems]);
 
+  const totalPackageUnitCost = (Number(finishedItem?.unit_price) || 0) + totalPackagingCost;
+
   const readyPackageCount = useMemo(() => {
     if (rows.length === 0) return null;
     const capacities = rows.map((row) => {
@@ -242,7 +244,7 @@ export default function PackagingMapModal({
             <div className="rounded-[6px] border border-[#D1D4D6] bg-white px-3.5 py-2.5">
               <p className="text-[10px] leading-[1.45] font-semibold text-[#6C7B7B]">Harga Total</p>
               <p className="mt-0.5 truncate text-lg leading-[1.35] font-semibold text-[#182A2A]">
-                Rp {formatNumber(totalPackagingCost)}
+                Rp {formatNumber(totalPackageUnitCost)}
               </p>
             </div>
           </div>

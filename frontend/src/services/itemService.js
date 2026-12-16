@@ -57,9 +57,34 @@ function delay(ms = MOCK_DELAY_MS) {
 }
 
 function enrichItem(item) {
-  const packagingCount = mockStore.packagingMap.filter(
-    (entry) => entry.finished_item_id === item.id,
-  ).length;
+  const packagingRequirements =
+    item.category === ITEM_CATEGORIES.FINISHED_GOODS
+      ? mockStore.packagingMap
+          .filter((entry) => entry.finished_item_id === item.id)
+          .map((entry) => {
+            const pkg = mockStore.items.find(
+              (candidate) => candidate.id === entry.packaging_item_id && candidate.is_active,
+            );
+            if (!pkg) return null;
+            return {
+              packaging_item_id: pkg.id,
+              packaging_name: pkg.name,
+              packaging_unit: pkg.unit ?? 'pcs',
+              packaging_unit_price: pkg.unit_price ?? 0,
+              packaging_current_stock: pkg.current_stock ?? 0,
+              qty_per_unit: entry.qty_per_unit,
+            };
+          })
+          .filter(Boolean)
+      : [];
+
+  const packagingCostPerUnit = packagingRequirements.reduce(
+    (sum, req) => sum + req.packaging_unit_price * req.qty_per_unit,
+    0,
+  );
+  const packagedUnitPrice = (Number(item.unit_price) || 0) + packagingCostPerUnit;
+
+  const packagingCount = packagingRequirements.length;
   const usedInPackagingCount = mockStore.packagingMap.filter(
     (entry) => entry.packaging_item_id === item.id,
   ).length;
@@ -68,6 +93,8 @@ function enrichItem(item) {
     ...item,
     ai_status: computeFallbackStatus(item.current_stock, item.min_stock),
     packaging_count: packagingCount,
+    packaging_requirements: packagingRequirements,
+    packaged_unit_price: packagedUnitPrice,
     used_in_packaging_count: usedInPackagingCount,
     has_packaging_relation: packagingCount > 0 || usedInPackagingCount > 0,
   };
@@ -187,7 +214,7 @@ export async function updateItem(itemId, payload) {
     }
   }
   const validated = validateItemPayload(
-    { ...existing, ...payload, current_stock: payload.current_stock ?? existing.current_stock },
+    { ...existing, ...payload, current_stock: existing.current_stock },
     itemId,
   );
 
@@ -198,7 +225,7 @@ export async function updateItem(itemId, payload) {
     category: validated.category,
     unit: validated.unit,
     min_stock: validated.minStock,
-    current_stock: validated.currentStock,
+    current_stock: existing.current_stock,
     supplier: validated.supplier,
     unit_price: validated.unitPrice,
   };

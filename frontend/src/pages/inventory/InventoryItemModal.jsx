@@ -317,6 +317,22 @@ export default function InventoryItemModal({
   const formattedPriceDisplay =
     form.unit_price === '' ? '' : `Rp ${formatNumber(Number(form.unit_price))}`;
 
+  const hasEditChanges = useMemo(() => {
+    if (!isEditing) return true;
+    return (
+      effectiveSku.trim().toUpperCase() !== String(initialItem.sku ?? '').trim().toUpperCase() ||
+      form.name.trim() !== String(initialItem.name ?? '').trim() ||
+      form.category !== initialItem.category ||
+      form.unit !== initialItem.unit ||
+      form.min_stock !== String(initialItem.min_stock ?? 0) ||
+      form.supplier.trim() !== String(initialItem.supplier ?? '').trim() ||
+      form.unit_price !==
+        (initialItem.unit_price !== undefined && initialItem.unit_price !== null
+          ? String(initialItem.unit_price)
+          : '')
+    );
+  }, [effectiveSku, form, initialItem, isEditing]);
+
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (fieldErrors[field]) {
@@ -363,7 +379,7 @@ export default function InventoryItemModal({
         name: form.name.trim(),
         category: form.category,
         unit: form.unit,
-        current_stock: stockNum,
+        ...(isEditing ? {} : { current_stock: stockNum }),
         min_stock: minStockNum,
         supplier: form.supplier.trim(),
         unit_price: unitPriceNum,
@@ -457,21 +473,40 @@ export default function InventoryItemModal({
             </div>
 
             <div>
-              <label htmlFor="item-stock" className={LABEL_CLASS}>
-                <span>{isEditing ? 'Stok Saat Ini ' : 'Stok Awal '}</span>
-                <span className="text-[#CC0000]">*</span>
-              </label>
-              <input
-                id="item-stock"
-                type="number"
-                min="0"
-                step="1"
-                value={form.current_stock}
-                onChange={(event) => handleChange('current_stock', event.target.value)}
-                placeholder="0"
-                aria-invalid={Boolean(fieldErrors.current_stock)}
-                className={getFieldInputClass('current_stock')}
-              />
+              {isEditing ? (
+                <>
+                  <label htmlFor="item-stock" className={READONLY_LABEL_CLASS}>
+                    <span>Stok Saat Ini</span>
+                  </label>
+                  <input
+                    id="item-stock"
+                    type="text"
+                    value={form.current_stock}
+                    readOnly
+                    disabled
+                    aria-readonly="true"
+                    className="h-[38px] w-full cursor-not-allowed select-none rounded-[6px] bg-[#F3F4F6] px-3 text-xs text-[#3D424B] ring-1 ring-[#DDE1E5] ring-inset focus:outline-none"
+                  />
+                </>
+              ) : (
+                <>
+                  <label htmlFor="item-stock" className={LABEL_CLASS}>
+                    <span>Stok Awal </span>
+                    <span className="text-[#CC0000]">*</span>
+                  </label>
+                  <input
+                    id="item-stock"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.current_stock}
+                    onChange={(event) => handleChange('current_stock', event.target.value)}
+                    placeholder="0"
+                    aria-invalid={Boolean(fieldErrors.current_stock)}
+                    className={getFieldInputClass('current_stock')}
+                  />
+                </>
+              )}
             </div>
 
             <div>
@@ -540,11 +575,11 @@ export default function InventoryItemModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || (isEditing && !hasEditChanges)}
               className={`h-9 w-full cursor-pointer rounded-[6px] px-3.5 text-xs font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 isEditing
-                  ? 'bg-[#C45A0A] hover:bg-[#9E4505]'
-                  : 'bg-[#157A62] hover:bg-[#10664F]'
+                  ? 'bg-[#C45A0A] hover:bg-[#9E4505] disabled:hover:bg-[#C45A0A]'
+                  : 'bg-[#157A62] hover:bg-[#10664F] disabled:hover:bg-[#157A62]'
               }`}
             >
               {isSubmitting ? 'Menyimpan...' : isEditing ? 'Simpan' : 'Simpan'}

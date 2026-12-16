@@ -165,10 +165,10 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <SidebarToggleButton isOpen={isMobileSidebarOpen} onToggle={toggleSidebar} />
         <div>
-          <h1 className="text-[28px] leading-tight font-bold text-[#182A2A]">Inventory</h1>
+          <h1 className="text-[24px] sm:text-[28px] leading-tight font-bold text-[#182A2A]">Inventory</h1>
         </div>
       </div>
 
@@ -176,7 +176,7 @@ export default function InventoryPage() {
         <div className="rounded-xl bg-[#E2E9E6] p-[1.5px] transition-all duration-300 hover:bg-gradient-to-br hover:from-[#072E1E] hover:via-[#157A62] hover:to-[#2ECC71] hover:shadow-[0_6px_20px_-6px_rgba(7,46,30,0.35)]">
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Total Item</p>
-            <p className="mt-2 text-3xl font-bold text-[#157A62]">{formatNumber(summary.total)}</p>
+            <p className="mt-2 text-xl lg:text-2xl font-bold text-[#157A62]">{formatNumber(summary.total)}</p>
           </div>
         </div>
 
@@ -184,7 +184,7 @@ export default function InventoryPage() {
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Barang Jadi</p>
             <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold text-[#182A2A]">
+              <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
                 {formatNumber(summary.finishedGoods)}
               </span>
               <span className="text-xs text-[#6C7B7B]">item</span>
@@ -196,7 +196,7 @@ export default function InventoryPage() {
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Barang Kemasan</p>
             <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-3xl font-bold text-[#182A2A]">
+              <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
                 {formatNumber(summary.packagingMaterials)}
               </span>
               <span className="text-xs text-[#6C7B7B]">item</span>
@@ -229,18 +229,18 @@ export default function InventoryPage() {
               setCurrentPage(1);
             }}
             placeholder="Cari nama item atau stock keeping unit..."
-            className="h-10 w-full rounded-lg bg-white pr-4 pl-10 text-sm text-[#182A2A] ring-1 ring-[#E2E9E6] ring-inset transition-all duration-150 placeholder:text-[#6C7B7B] hover:ring-2 hover:ring-[#83B6A7] focus:bg-white focus:ring-2 focus:ring-[#157A62] focus:outline-none"
+            className="h-10 w-full rounded-lg bg-white pr-4 pl-10 text-[13px] text-[#182A2A] ring-1 ring-[#E2E9E6] ring-inset transition-all duration-150 placeholder:text-[#6C7B7B] hover:ring-2 hover:ring-[#83B6A7] focus:bg-white focus:ring-2 focus:ring-[#157A62] focus:outline-none"
           />
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="group inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#157A62] px-4 text-sm font-medium text-white ring-inset transition-all duration-150 hover:bg-[#10634F] hover:ring-2 hover:ring-[#83B6A7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4638]"
+          className="group inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#157A62] px-4 text-[13px] font-medium text-white ring-inset transition-all duration-150 hover:bg-[#10634F] hover:ring-2 hover:ring-[#83B6A7] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4638]"
         >
           <Plus
             strokeWidth={2.5}
-            className="h-[18px] w-[18px] transition-transform duration-300 ease-out group-hover:rotate-90"
+            className="[16px] w-[16px] transition-transform duration-300 ease-out group-hover:rotate-90"
           />
           <span>Tambah Item</span>
         </button>
