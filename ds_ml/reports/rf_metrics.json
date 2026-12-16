@@ -1,0 +1,2129 @@
+{
+  "model_family": "RandomForestClassifier",
+  "pic": "Atiam Tio Wandi (DS001B6Y0279)",
+  "team_id": "A26-CS313",
+  "generated_at_wib": "2026-12-15T21:50:19.868847+07:00",
+  "random_seed": 20260313,
+  "sklearn_version": "1.9.0",
+  "joblib_version": "1.5.3",
+  "split_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "class_labels": [
+    "Restock Priority",
+    "Need Attention",
+    "Safe"
+  ],
+  "horizons": {
+    "H=3": {
+      "dataset_summary": {
+        "horizon": 3,
+        "feature_set": "full_with_calendar",
+        "num_features": 17,
+        "features": [
+          "current_stock",
+          "min_stock",
+          "pct_of_min_stock",
+          "avg_daily_out_7d",
+          "avg_daily_out_30d",
+          "days_of_supply",
+          "is_packaging",
+          "demand_spike_ratio",
+          "stock_buffer",
+          "days_of_supply_7d",
+          "est_projected_stock_7d_h",
+          "est_projected_pct_7d_h",
+          "est_projected_stock_30d_h",
+          "est_projected_pct_30d_h",
+          "day_of_week",
+          "is_weekend",
+          "is_payday_window"
+        ],
+        "total_rows": 5584,
+        "splits": {
+          "train": {
+            "rows": 3904,
+            "days": 488,
+            "date_min": "2025-01-08",
+            "date_max": "2026-05-10",
+            "class_counts": {
+              "Restock Priority": 2747,
+              "Need Attention": 650,
+              "Safe": 507
+            },
+            "class_pct": {
+              "Restock Priority": 70.36,
+              "Need Attention": 16.65,
+              "Safe": 12.99
+            }
+          },
+          "val": {
+            "rows": 840,
+            "days": 105,
+            "date_min": "2026-05-11",
+            "date_max": "2026-08-23",
+            "class_counts": {
+              "Restock Priority": 610,
+              "Need Attention": 147,
+              "Safe": 83
+            },
+            "class_pct": {
+              "Restock Priority": 72.62,
+              "Need Attention": 17.5,
+              "Safe": 9.88
+            }
+          },
+          "test": {
+            "rows": 840,
+            "days": 105,
+            "date_min": "2026-08-24",
+            "date_max": "2026-12-06",
+            "class_counts": {
+              "Restock Priority": 538,
+              "Need Attention": 126,
+              "Safe": 176
+            },
+            "class_pct": {
+              "Restock Priority": 64.05,
+              "Need Attention": 15.0,
+              "Safe": 20.95
+            }
+          }
+        }
+      },
+      "baselines_val": {
+        "rule_same_day_v1": {
+          "macro_f1": 0.4111,
+          "weighted_f1": 0.6006,
+          "accuracy": 0.5488,
+          "restock_priority_recall": 0.6131,
+          "restock_priority_precision": 1.0,
+          "restock_priority_f1": 0.7602,
+          "critical_fn_as_safe": 61,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 1.0,
+              "recall": 0.6131,
+              "f1": 0.7602,
+              "support": 610
+            },
+            "Need Attention": {
+              "precision": 0.0223,
+              "recall": 0.0272,
+              "f1": 0.0245,
+              "support": 147
+            },
+            "Safe": {
+              "precision": 0.2892,
+              "recall": 1.0,
+              "f1": 0.4486,
+              "support": 83
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              374,
+              175,
+              61
+            ],
+            [
+              0,
+              4,
+              143
+            ],
+            [
+              0,
+              0,
+              83
+            ]
+          ]
+        },
+        "linear_proj_30d": {
+          "macro_f1": 0.9593,
+          "weighted_f1": 0.9747,
+          "accuracy": 0.975,
+          "restock_priority_recall": 0.9951,
+          "restock_priority_precision": 0.9806,
+          "restock_priority_f1": 0.9878,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9806,
+              "recall": 0.9951,
+              "f1": 0.9878,
+              "support": 610
+            },
+            "Need Attention": {
+              "precision": 0.95,
+              "recall": 0.9048,
+              "f1": 0.9268,
+              "support": 147
+            },
+            "Safe": {
+              "precision": 0.9753,
+              "recall": 0.9518,
+              "f1": 0.9634,
+              "support": 83
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              607,
+              3,
+              0
+            ],
+            [
+              12,
+              133,
+              2
+            ],
+            [
+              0,
+              4,
+              79
+            ]
+          ]
+        },
+        "linear_proj_7d": {
+          "macro_f1": 0.9616,
+          "weighted_f1": 0.9736,
+          "accuracy": 0.9738,
+          "restock_priority_recall": 0.9902,
+          "restock_priority_precision": 0.9805,
+          "restock_priority_f1": 0.9853,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9805,
+              "recall": 0.9902,
+              "f1": 0.9853,
+              "support": 610
+            },
+            "Need Attention": {
+              "precision": 0.9433,
+              "recall": 0.9048,
+              "f1": 0.9236,
+              "support": 147
+            },
+            "Safe": {
+              "precision": 0.9759,
+              "recall": 0.9759,
+              "f1": 0.9759,
+              "support": 83
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              604,
+              6,
+              0
+            ],
+            [
+              12,
+              133,
+              2
+            ],
+            [
+              0,
+              2,
+              81
+            ]
+          ]
+        }
+      },
+      "baselines_test": {
+        "rule_same_day_v1": {
+          "macro_f1": 0.4582,
+          "weighted_f1": 0.6031,
+          "accuracy": 0.5786,
+          "restock_priority_recall": 0.5762,
+          "restock_priority_precision": 1.0,
+          "restock_priority_f1": 0.7311,
+          "critical_fn_as_safe": 69,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 1.0,
+              "recall": 0.5762,
+              "f1": 0.7311,
+              "support": 538
+            },
+            "Need Attention": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 126
+            },
+            "Safe": {
+              "precision": 0.4744,
+              "recall": 1.0,
+              "f1": 0.6435,
+              "support": 176
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              310,
+              159,
+              69
+            ],
+            [
+              0,
+              0,
+              126
+            ],
+            [
+              0,
+              0,
+              176
+            ]
+          ]
+        },
+        "linear_proj_30d": {
+          "macro_f1": 0.9286,
+          "weighted_f1": 0.9531,
+          "accuracy": 0.9536,
+          "restock_priority_recall": 0.9758,
+          "restock_priority_precision": 0.9722,
+          "restock_priority_f1": 0.974,
+          "critical_fn_as_safe": 1,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9722,
+              "recall": 0.9758,
+              "f1": 0.974,
+              "support": 538
+            },
+            "Need Attention": {
+              "precision": 0.8667,
+              "recall": 0.8254,
+              "f1": 0.8455,
+              "support": 126
+            },
+            "Safe": {
+              "precision": 0.9556,
+              "recall": 0.9773,
+              "f1": 0.9663,
+              "support": 176
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              525,
+              12,
+              1
+            ],
+            [
+              15,
+              104,
+              7
+            ],
+            [
+              0,
+              4,
+              172
+            ]
+          ]
+        },
+        "linear_proj_7d": {
+          "macro_f1": 0.9181,
+          "weighted_f1": 0.9462,
+          "accuracy": 0.9464,
+          "restock_priority_recall": 0.9758,
+          "restock_priority_precision": 0.9633,
+          "restock_priority_f1": 0.9695,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9633,
+              "recall": 0.9758,
+              "f1": 0.9695,
+              "support": 538
+            },
+            "Need Attention": {
+              "precision": 0.8293,
+              "recall": 0.8095,
+              "f1": 0.8193,
+              "support": 126
+            },
+            "Safe": {
+              "precision": 0.9767,
+              "recall": 0.9545,
+              "f1": 0.9655,
+              "support": 176
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              525,
+              13,
+              0
+            ],
+            [
+              20,
+              102,
+              4
+            ],
+            [
+              0,
+              8,
+              168
+            ]
+          ]
+        }
+      },
+      "ablation_val": {
+        "base_7": {
+          "num_features": 7,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging"
+          ],
+          "train_macro_f1": 0.9374,
+          "val_metrics": {
+            "macro_f1": 0.9534,
+            "weighted_f1": 0.972,
+            "accuracy": 0.9714,
+            "restock_priority_recall": 0.9754,
+            "restock_priority_precision": 0.9983,
+            "restock_priority_f1": 0.9867,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9983,
+                "recall": 0.9754,
+                "f1": 0.9867,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8683,
+                "recall": 0.9864,
+                "f1": 0.9236,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.987,
+                "recall": 0.9157,
+                "f1": 0.95,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                595,
+                15,
+                0
+              ],
+              [
+                1,
+                145,
+                1
+              ],
+              [
+                0,
+                7,
+                76
+              ]
+            ],
+            "log_loss": 0.0907,
+            "mean_max_confidence": 0.952
+          }
+        },
+        "base_plus_plan_derived": {
+          "num_features": 9,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer"
+          ],
+          "train_macro_f1": 0.9533,
+          "val_metrics": {
+            "macro_f1": 0.9566,
+            "weighted_f1": 0.9732,
+            "accuracy": 0.9726,
+            "restock_priority_recall": 0.9754,
+            "restock_priority_precision": 0.9983,
+            "restock_priority_f1": 0.9867,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9983,
+                "recall": 0.9754,
+                "f1": 0.9867,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8735,
+                "recall": 0.9864,
+                "f1": 0.9265,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9872,
+                "recall": 0.9277,
+                "f1": 0.9565,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                595,
+                15,
+                0
+              ],
+              [
+                1,
+                145,
+                1
+              ],
+              [
+                0,
+                6,
+                77
+              ]
+            ],
+            "log_loss": 0.0834,
+            "mean_max_confidence": 0.9602
+          }
+        },
+        "base_plus_derived": {
+          "num_features": 14,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer",
+            "days_of_supply_7d",
+            "est_projected_stock_7d_h",
+            "est_projected_pct_7d_h",
+            "est_projected_stock_30d_h",
+            "est_projected_pct_30d_h"
+          ],
+          "train_macro_f1": 0.9561,
+          "val_metrics": {
+            "macro_f1": 0.9577,
+            "weighted_f1": 0.9743,
+            "accuracy": 0.9738,
+            "restock_priority_recall": 0.9787,
+            "restock_priority_precision": 0.9967,
+            "restock_priority_f1": 0.9876,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9967,
+                "recall": 0.9787,
+                "f1": 0.9876,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8834,
+                "recall": 0.9796,
+                "f1": 0.929,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9872,
+                "recall": 0.9277,
+                "f1": 0.9565,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                597,
+                13,
+                0
+              ],
+              [
+                2,
+                144,
+                1
+              ],
+              [
+                0,
+                6,
+                77
+              ]
+            ],
+            "log_loss": 0.0716,
+            "mean_max_confidence": 0.9659
+          }
+        },
+        "full_with_calendar": {
+          "num_features": 17,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer",
+            "days_of_supply_7d",
+            "est_projected_stock_7d_h",
+            "est_projected_pct_7d_h",
+            "est_projected_stock_30d_h",
+            "est_projected_pct_30d_h",
+            "day_of_week",
+            "is_weekend",
+            "is_payday_window"
+          ],
+          "train_macro_f1": 0.9639,
+          "val_metrics": {
+            "macro_f1": 0.9576,
+            "weighted_f1": 0.9742,
+            "accuracy": 0.9738,
+            "restock_priority_recall": 0.9803,
+            "restock_priority_precision": 0.995,
+            "restock_priority_f1": 0.9876,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.995,
+                "recall": 0.9803,
+                "f1": 0.9876,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8882,
+                "recall": 0.9728,
+                "f1": 0.9286,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9872,
+                "recall": 0.9277,
+                "f1": 0.9565,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                598,
+                12,
+                0
+              ],
+              [
+                3,
+                143,
+                1
+              ],
+              [
+                0,
+                6,
+                77
+              ]
+            ],
+            "log_loss": 0.069,
+            "mean_max_confidence": 0.9657
+          }
+        }
+      },
+      "imbalance_val": {
+        "None (Tanpa Bobot)": {
+          "train_macro_f1": 0.9661,
+          "val_metrics": {
+            "macro_f1": 0.9573,
+            "weighted_f1": 0.9741,
+            "accuracy": 0.9738,
+            "restock_priority_recall": 0.9836,
+            "restock_priority_precision": 0.9917,
+            "restock_priority_f1": 0.9877,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9917,
+                "recall": 0.9836,
+                "f1": 0.9877,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8981,
+                "recall": 0.9592,
+                "f1": 0.9276,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9872,
+                "recall": 0.9277,
+                "f1": 0.9565,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                600,
+                10,
+                0
+              ],
+              [
+                5,
+                141,
+                1
+              ],
+              [
+                0,
+                6,
+                77
+              ]
+            ],
+            "log_loss": 0.0708,
+            "mean_max_confidence": 0.9627
+          }
+        },
+        "balanced": {
+          "train_macro_f1": 0.9645,
+          "val_metrics": {
+            "macro_f1": 0.9586,
+            "weighted_f1": 0.9733,
+            "accuracy": 0.9726,
+            "restock_priority_recall": 0.9721,
+            "restock_priority_precision": 1.0,
+            "restock_priority_f1": 0.9859,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 1.0,
+                "recall": 0.9721,
+                "f1": 0.9859,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.869,
+                "recall": 0.9932,
+                "f1": 0.927,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9873,
+                "recall": 0.9398,
+                "f1": 0.963,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                593,
+                17,
+                0
+              ],
+              [
+                0,
+                146,
+                1
+              ],
+              [
+                0,
+                5,
+                78
+              ]
+            ],
+            "log_loss": 0.0792,
+            "mean_max_confidence": 0.9648
+          }
+        },
+        "balanced_subsample": {
+          "train_macro_f1": 0.9561,
+          "val_metrics": {
+            "macro_f1": 0.9577,
+            "weighted_f1": 0.9743,
+            "accuracy": 0.9738,
+            "restock_priority_recall": 0.9787,
+            "restock_priority_precision": 0.9967,
+            "restock_priority_f1": 0.9876,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9967,
+                "recall": 0.9787,
+                "f1": 0.9876,
+                "support": 610
+              },
+              "Need Attention": {
+                "precision": 0.8834,
+                "recall": 0.9796,
+                "f1": 0.929,
+                "support": 147
+              },
+              "Safe": {
+                "precision": 0.9872,
+                "recall": 0.9277,
+                "f1": 0.9565,
+                "support": 83
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                597,
+                13,
+                0
+              ],
+              [
+                2,
+                144,
+                1
+              ],
+              [
+                0,
+                6,
+                77
+              ]
+            ],
+            "log_loss": 0.0716,
+            "mean_max_confidence": 0.9659
+          }
+        }
+      },
+      "best_config": {
+        "feature_set": "base_plus_derived",
+        "feature_cols": [
+          "current_stock",
+          "min_stock",
+          "pct_of_min_stock",
+          "avg_daily_out_7d",
+          "avg_daily_out_30d",
+          "days_of_supply",
+          "is_packaging",
+          "demand_spike_ratio",
+          "stock_buffer",
+          "days_of_supply_7d",
+          "est_projected_stock_7d_h",
+          "est_projected_pct_7d_h",
+          "est_projected_stock_30d_h",
+          "est_projected_pct_30d_h"
+        ],
+        "hyperparameters": {
+          "n_estimators": 200,
+          "max_depth": null,
+          "min_samples_leaf": 10,
+          "max_features": "sqrt",
+          "class_weight": "balanced_subsample",
+          "random_state": 20260313
+        },
+        "train_macro_f1": 0.9324,
+        "val_macro_f1": 0.9661,
+        "gap_tr_val": -0.0337,
+        "val_recall_restock": 0.9738,
+        "val_log_loss": 0.0795,
+        "val_critical_fn": 0
+      },
+      "test_metrics": {
+        "macro_f1": 0.9189,
+        "weighted_f1": 0.9458,
+        "accuracy": 0.944,
+        "restock_priority_recall": 0.9498,
+        "restock_priority_precision": 0.9884,
+        "restock_priority_f1": 0.9687,
+        "critical_fn_as_safe": 0,
+        "per_class": {
+          "Restock Priority": {
+            "precision": 0.9884,
+            "recall": 0.9498,
+            "f1": 0.9687,
+            "support": 538
+          },
+          "Need Attention": {
+            "precision": 0.7687,
+            "recall": 0.8968,
+            "f1": 0.8278,
+            "support": 126
+          },
+          "Safe": {
+            "precision": 0.9602,
+            "recall": 0.9602,
+            "f1": 0.9602,
+            "support": 176
+          }
+        },
+        "confusion_matrix_labels": [
+          "Restock Priority",
+          "Need Attention",
+          "Safe"
+        ],
+        "confusion_matrix": [
+          [
+            511,
+            27,
+            0
+          ],
+          [
+            6,
+            113,
+            7
+          ],
+          [
+            0,
+            7,
+            169
+          ]
+        ],
+        "log_loss": 0.1334,
+        "mean_max_confidence": 0.9444
+      },
+      "confidence_audit": {
+        "overall_mean": 0.9444,
+        "correct_mean": 0.958,
+        "error_mean": 0.7157,
+        "correct_median": 0.9988,
+        "error_median": 0.7202,
+        "log_loss": 0.1334
+      },
+      "top_features": [
+        {
+          "feature": "est_projected_pct_7d_h",
+          "mdi_importance": 0.2757,
+          "perm_importance_mean": 0.0367,
+          "perm_importance_std": 0.0098
+        },
+        {
+          "feature": "est_projected_pct_30d_h",
+          "mdi_importance": 0.2357,
+          "perm_importance_mean": 0.0219,
+          "perm_importance_std": 0.0071
+        },
+        {
+          "feature": "pct_of_min_stock",
+          "mdi_importance": 0.1755,
+          "perm_importance_mean": 0.0039,
+          "perm_importance_std": 0.0038
+        },
+        {
+          "feature": "current_stock",
+          "mdi_importance": 0.0233,
+          "perm_importance_mean": 0.0035,
+          "perm_importance_std": 0.0021
+        },
+        {
+          "feature": "est_projected_stock_7d_h",
+          "mdi_importance": 0.0523,
+          "perm_importance_mean": 0.0034,
+          "perm_importance_std": 0.0019
+        },
+        {
+          "feature": "min_stock",
+          "mdi_importance": 0.0061,
+          "perm_importance_mean": 0.0022,
+          "perm_importance_std": 0.0011
+        },
+        {
+          "feature": "est_projected_stock_30d_h",
+          "mdi_importance": 0.0451,
+          "perm_importance_mean": 0.0007,
+          "perm_importance_std": 0.0018
+        },
+        {
+          "feature": "avg_daily_out_7d",
+          "mdi_importance": 0.0065,
+          "perm_importance_mean": 0.0005,
+          "perm_importance_std": 0.0016
+        },
+        {
+          "feature": "days_of_supply",
+          "mdi_importance": 0.0237,
+          "perm_importance_mean": 0.0005,
+          "perm_importance_std": 0.0019
+        },
+        {
+          "feature": "demand_spike_ratio",
+          "mdi_importance": 0.012,
+          "perm_importance_mean": 0.0003,
+          "perm_importance_std": 0.0009
+        }
+      ],
+      "live_smoke_test_8sku": [
+        {
+          "sku": "BJ-001",
+          "name": "Handuk Bordir",
+          "predicted_status": "Safe",
+          "confidence": 0.9995
+        },
+        {
+          "sku": "BJ-002",
+          "name": "Sajadah",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BJ-003",
+          "name": "Kartu Ucapan",
+          "predicted_status": "Restock Priority",
+          "confidence": 0.9843
+        },
+        {
+          "sku": "BJ-004",
+          "name": "Handuk Mandi",
+          "predicted_status": "Safe",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BJ-005",
+          "name": "Pouch Kanvas",
+          "predicted_status": "Safe",
+          "confidence": 0.9941
+        },
+        {
+          "sku": "BK-001",
+          "name": "Box Hampers",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BK-002",
+          "name": "Pita Satin",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BK-003",
+          "name": "Paper Bag",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        }
+      ],
+      "artifact": {
+        "relative_path": "ds_ml/models/rf_h3_candidate.joblib",
+        "size_kb": 804.19,
+        "reload_parity_verified": true,
+        "note": "File *.joblib diabaikan oleh .gitignore; unggah artefak pemenang final ke Google Drive ASAH."
+      }
+    },
+    "H=7": {
+      "dataset_summary": {
+        "horizon": 7,
+        "feature_set": "full_with_calendar",
+        "num_features": 17,
+        "features": [
+          "current_stock",
+          "min_stock",
+          "pct_of_min_stock",
+          "avg_daily_out_7d",
+          "avg_daily_out_30d",
+          "days_of_supply",
+          "is_packaging",
+          "demand_spike_ratio",
+          "stock_buffer",
+          "days_of_supply_7d",
+          "est_projected_stock_7d_h",
+          "est_projected_pct_7d_h",
+          "est_projected_stock_30d_h",
+          "est_projected_pct_30d_h",
+          "day_of_week",
+          "is_weekend",
+          "is_payday_window"
+        ],
+        "total_rows": 5552,
+        "splits": {
+          "train": {
+            "rows": 3880,
+            "days": 485,
+            "date_min": "2025-01-08",
+            "date_max": "2026-05-07",
+            "class_counts": {
+              "Restock Priority": 3685,
+              "Need Attention": 117,
+              "Safe": 78
+            },
+            "class_pct": {
+              "Restock Priority": 94.97,
+              "Need Attention": 3.02,
+              "Safe": 2.01
+            }
+          },
+          "val": {
+            "rows": 832,
+            "days": 104,
+            "date_min": "2026-05-08",
+            "date_max": "2026-08-19",
+            "class_counts": {
+              "Restock Priority": 807,
+              "Need Attention": 20,
+              "Safe": 5
+            },
+            "class_pct": {
+              "Restock Priority": 97.0,
+              "Need Attention": 2.4,
+              "Safe": 0.6
+            }
+          },
+          "test": {
+            "rows": 840,
+            "days": 105,
+            "date_min": "2026-08-20",
+            "date_max": "2026-12-02",
+            "class_counts": {
+              "Restock Priority": 756,
+              "Need Attention": 40,
+              "Safe": 44
+            },
+            "class_pct": {
+              "Restock Priority": 90.0,
+              "Need Attention": 4.76,
+              "Safe": 5.24
+            }
+          }
+        }
+      },
+      "baselines_val": {
+        "rule_same_day_v1": {
+          "macro_f1": 0.2238,
+          "weighted_f1": 0.6168,
+          "accuracy": 0.4579,
+          "restock_priority_recall": 0.4659,
+          "restock_priority_precision": 1.0,
+          "restock_priority_f1": 0.6357,
+          "critical_fn_as_safe": 251,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 1.0,
+              "recall": 0.4659,
+              "f1": 0.6357,
+              "support": 807
+            },
+            "Need Attention": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 20
+            },
+            "Safe": {
+              "precision": 0.0181,
+              "recall": 1.0,
+              "f1": 0.0356,
+              "support": 5
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              376,
+              180,
+              251
+            ],
+            [
+              0,
+              0,
+              20
+            ],
+            [
+              0,
+              0,
+              5
+            ]
+          ]
+        },
+        "linear_proj_30d": {
+          "macro_f1": 0.8208,
+          "weighted_f1": 0.9863,
+          "accuracy": 0.9868,
+          "restock_priority_recall": 0.9963,
+          "restock_priority_precision": 0.9926,
+          "restock_priority_f1": 0.9944,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9926,
+              "recall": 0.9963,
+              "f1": 0.9944,
+              "support": 807
+            },
+            "Need Attention": {
+              "precision": 0.7368,
+              "recall": 0.7,
+              "f1": 0.7179,
+              "support": 20
+            },
+            "Safe": {
+              "precision": 1.0,
+              "recall": 0.6,
+              "f1": 0.75,
+              "support": 5
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              804,
+              3,
+              0
+            ],
+            [
+              6,
+              14,
+              0
+            ],
+            [
+              0,
+              2,
+              3
+            ]
+          ]
+        },
+        "linear_proj_7d": {
+          "macro_f1": 0.8273,
+          "weighted_f1": 0.9874,
+          "accuracy": 0.988,
+          "restock_priority_recall": 0.9975,
+          "restock_priority_precision": 0.9926,
+          "restock_priority_f1": 0.9951,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9926,
+              "recall": 0.9975,
+              "f1": 0.9951,
+              "support": 807
+            },
+            "Need Attention": {
+              "precision": 0.7778,
+              "recall": 0.7,
+              "f1": 0.7368,
+              "support": 20
+            },
+            "Safe": {
+              "precision": 1.0,
+              "recall": 0.6,
+              "f1": 0.75,
+              "support": 5
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              805,
+              2,
+              0
+            ],
+            [
+              6,
+              14,
+              0
+            ],
+            [
+              0,
+              2,
+              3
+            ]
+          ]
+        }
+      },
+      "baselines_test": {
+        "rule_same_day_v1": {
+          "macro_f1": 0.2687,
+          "weighted_f1": 0.5431,
+          "accuracy": 0.4298,
+          "restock_priority_recall": 0.4193,
+          "restock_priority_precision": 1.0,
+          "restock_priority_f1": 0.5909,
+          "critical_fn_as_safe": 281,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 1.0,
+              "recall": 0.4193,
+              "f1": 0.5909,
+              "support": 756
+            },
+            "Need Attention": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 40
+            },
+            "Safe": {
+              "precision": 0.1205,
+              "recall": 1.0,
+              "f1": 0.2152,
+              "support": 44
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              317,
+              158,
+              281
+            ],
+            [
+              0,
+              0,
+              40
+            ],
+            [
+              0,
+              0,
+              44
+            ]
+          ]
+        },
+        "linear_proj_30d": {
+          "macro_f1": 0.9072,
+          "weighted_f1": 0.9825,
+          "accuracy": 0.9833,
+          "restock_priority_recall": 0.9974,
+          "restock_priority_precision": 0.9934,
+          "restock_priority_f1": 0.9954,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9934,
+              "recall": 0.9974,
+              "f1": 0.9954,
+              "support": 756
+            },
+            "Need Attention": {
+              "precision": 0.9333,
+              "recall": 0.7,
+              "f1": 0.8,
+              "support": 40
+            },
+            "Safe": {
+              "precision": 0.8627,
+              "recall": 1.0,
+              "f1": 0.9263,
+              "support": 44
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              754,
+              2,
+              0
+            ],
+            [
+              5,
+              28,
+              7
+            ],
+            [
+              0,
+              0,
+              44
+            ]
+          ]
+        },
+        "linear_proj_7d": {
+          "macro_f1": 0.8446,
+          "weighted_f1": 0.9668,
+          "accuracy": 0.969,
+          "restock_priority_recall": 0.996,
+          "restock_priority_precision": 0.9792,
+          "restock_priority_f1": 0.9875,
+          "critical_fn_as_safe": 0,
+          "per_class": {
+            "Restock Priority": {
+              "precision": 0.9792,
+              "recall": 0.996,
+              "f1": 0.9875,
+              "support": 756
+            },
+            "Need Attention": {
+              "precision": 0.7333,
+              "recall": 0.55,
+              "f1": 0.6286,
+              "support": 40
+            },
+            "Safe": {
+              "precision": 0.9512,
+              "recall": 0.8864,
+              "f1": 0.9176,
+              "support": 44
+            }
+          },
+          "confusion_matrix_labels": [
+            "Restock Priority",
+            "Need Attention",
+            "Safe"
+          ],
+          "confusion_matrix": [
+            [
+              753,
+              3,
+              0
+            ],
+            [
+              16,
+              22,
+              2
+            ],
+            [
+              0,
+              5,
+              39
+            ]
+          ]
+        }
+      },
+      "ablation_val": {
+        "base_7": {
+          "num_features": 7,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging"
+          ],
+          "train_macro_f1": 0.9005,
+          "val_metrics": {
+            "macro_f1": 0.6983,
+            "weighted_f1": 0.9862,
+            "accuracy": 0.9868,
+            "restock_priority_recall": 0.9938,
+            "restock_priority_precision": 0.9975,
+            "restock_priority_f1": 0.9957,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9975,
+                "recall": 0.9938,
+                "f1": 0.9957,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.6667,
+                "recall": 0.9,
+                "f1": 0.766,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.2,
+                "f1": 0.3333,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                802,
+                5,
+                0
+              ],
+              [
+                2,
+                18,
+                0
+              ],
+              [
+                0,
+                4,
+                1
+              ]
+            ],
+            "log_loss": 0.0362,
+            "mean_max_confidence": 0.9828
+          }
+        },
+        "base_plus_plan_derived": {
+          "num_features": 9,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer"
+          ],
+          "train_macro_f1": 0.9187,
+          "val_metrics": {
+            "macro_f1": 0.6983,
+            "weighted_f1": 0.9862,
+            "accuracy": 0.9868,
+            "restock_priority_recall": 0.9938,
+            "restock_priority_precision": 0.9975,
+            "restock_priority_f1": 0.9957,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9975,
+                "recall": 0.9938,
+                "f1": 0.9957,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.6667,
+                "recall": 0.9,
+                "f1": 0.766,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.2,
+                "f1": 0.3333,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                802,
+                5,
+                0
+              ],
+              [
+                2,
+                18,
+                0
+              ],
+              [
+                0,
+                4,
+                1
+              ]
+            ],
+            "log_loss": 0.0328,
+            "mean_max_confidence": 0.9838
+          }
+        },
+        "base_plus_derived": {
+          "num_features": 14,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer",
+            "days_of_supply_7d",
+            "est_projected_stock_7d_h",
+            "est_projected_pct_7d_h",
+            "est_projected_stock_30d_h",
+            "est_projected_pct_30d_h"
+          ],
+          "train_macro_f1": 0.9211,
+          "val_metrics": {
+            "macro_f1": 0.8425,
+            "weighted_f1": 0.9885,
+            "accuracy": 0.988,
+            "restock_priority_recall": 0.9926,
+            "restock_priority_precision": 0.9975,
+            "restock_priority_f1": 0.995,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9975,
+                "recall": 0.9926,
+                "f1": 0.995,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.6923,
+                "recall": 0.9,
+                "f1": 0.7826,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                801,
+                6,
+                0
+              ],
+              [
+                2,
+                18,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "log_loss": 0.0302,
+            "mean_max_confidence": 0.9842
+          }
+        },
+        "full_with_calendar": {
+          "num_features": 17,
+          "features": [
+            "current_stock",
+            "min_stock",
+            "pct_of_min_stock",
+            "avg_daily_out_7d",
+            "avg_daily_out_30d",
+            "days_of_supply",
+            "is_packaging",
+            "demand_spike_ratio",
+            "stock_buffer",
+            "days_of_supply_7d",
+            "est_projected_stock_7d_h",
+            "est_projected_pct_7d_h",
+            "est_projected_stock_30d_h",
+            "est_projected_pct_30d_h",
+            "day_of_week",
+            "is_weekend",
+            "is_payday_window"
+          ],
+          "train_macro_f1": 0.9204,
+          "val_metrics": {
+            "macro_f1": 0.8425,
+            "weighted_f1": 0.9885,
+            "accuracy": 0.988,
+            "restock_priority_recall": 0.9926,
+            "restock_priority_precision": 0.9975,
+            "restock_priority_f1": 0.995,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9975,
+                "recall": 0.9926,
+                "f1": 0.995,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.6923,
+                "recall": 0.9,
+                "f1": 0.7826,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                801,
+                6,
+                0
+              ],
+              [
+                2,
+                18,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "log_loss": 0.0312,
+            "mean_max_confidence": 0.9842
+          }
+        }
+      },
+      "imbalance_val": {
+        "None (Tanpa Bobot)": {
+          "train_macro_f1": 0.9539,
+          "val_metrics": {
+            "macro_f1": 0.8273,
+            "weighted_f1": 0.9874,
+            "accuracy": 0.988,
+            "restock_priority_recall": 0.9975,
+            "restock_priority_precision": 0.9926,
+            "restock_priority_f1": 0.9951,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9926,
+                "recall": 0.9975,
+                "f1": 0.9951,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.7778,
+                "recall": 0.7,
+                "f1": 0.7368,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                805,
+                2,
+                0
+              ],
+              [
+                6,
+                14,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "log_loss": 0.0316,
+            "mean_max_confidence": 0.987
+          }
+        },
+        "balanced": {
+          "train_macro_f1": 0.8996,
+          "val_metrics": {
+            "macro_f1": 0.8278,
+            "weighted_f1": 0.985,
+            "accuracy": 0.9832,
+            "restock_priority_recall": 0.9851,
+            "restock_priority_precision": 1.0,
+            "restock_priority_f1": 0.9925,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 1.0,
+                "recall": 0.9851,
+                "f1": 0.9925,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.5882,
+                "recall": 1.0,
+                "f1": 0.7407,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                795,
+                12,
+                0
+              ],
+              [
+                0,
+                20,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "log_loss": 0.0407,
+            "mean_max_confidence": 0.9825
+          }
+        },
+        "balanced_subsample": {
+          "train_macro_f1": 0.9211,
+          "val_metrics": {
+            "macro_f1": 0.8425,
+            "weighted_f1": 0.9885,
+            "accuracy": 0.988,
+            "restock_priority_recall": 0.9926,
+            "restock_priority_precision": 0.9975,
+            "restock_priority_f1": 0.995,
+            "critical_fn_as_safe": 0,
+            "per_class": {
+              "Restock Priority": {
+                "precision": 0.9975,
+                "recall": 0.9926,
+                "f1": 0.995,
+                "support": 807
+              },
+              "Need Attention": {
+                "precision": 0.6923,
+                "recall": 0.9,
+                "f1": 0.7826,
+                "support": 20
+              },
+              "Safe": {
+                "precision": 1.0,
+                "recall": 0.6,
+                "f1": 0.75,
+                "support": 5
+              }
+            },
+            "confusion_matrix_labels": [
+              "Restock Priority",
+              "Need Attention",
+              "Safe"
+            ],
+            "confusion_matrix": [
+              [
+                801,
+                6,
+                0
+              ],
+              [
+                2,
+                18,
+                0
+              ],
+              [
+                0,
+                2,
+                3
+              ]
+            ],
+            "log_loss": 0.0302,
+            "mean_max_confidence": 0.9842
+          }
+        }
+      },
+      "best_config": {
+        "feature_set": "base_plus_derived",
+        "feature_cols": [
+          "current_stock",
+          "min_stock",
+          "pct_of_min_stock",
+          "avg_daily_out_7d",
+          "avg_daily_out_30d",
+          "days_of_supply",
+          "is_packaging",
+          "demand_spike_ratio",
+          "stock_buffer",
+          "days_of_supply_7d",
+          "est_projected_stock_7d_h",
+          "est_projected_pct_7d_h",
+          "est_projected_stock_30d_h",
+          "est_projected_pct_30d_h"
+        ],
+        "hyperparameters": {
+          "n_estimators": 200,
+          "max_depth": 8,
+          "min_samples_leaf": 2,
+          "max_features": 0.7,
+          "class_weight": "balanced_subsample",
+          "random_state": 20260313
+        },
+        "train_macro_f1": 0.9248,
+        "val_macro_f1": 0.8456,
+        "gap_tr_val": 0.0792,
+        "val_recall_restock": 0.9913,
+        "val_log_loss": 0.0333,
+        "val_critical_fn": 0
+      },
+      "test_metrics": {
+        "macro_f1": 0.8852,
+        "weighted_f1": 0.9747,
+        "accuracy": 0.9738,
+        "restock_priority_recall": 0.9854,
+        "restock_priority_precision": 0.9947,
+        "restock_priority_f1": 0.99,
+        "critical_fn_as_safe": 0,
+        "per_class": {
+          "Restock Priority": {
+            "precision": 0.9947,
+            "recall": 0.9854,
+            "f1": 0.99,
+            "support": 756
+          },
+          "Need Attention": {
+            "precision": 0.6957,
+            "recall": 0.8,
+            "f1": 0.7442,
+            "support": 40
+          },
+          "Safe": {
+            "precision": 0.9111,
+            "recall": 0.9318,
+            "f1": 0.9213,
+            "support": 44
+          }
+        },
+        "confusion_matrix_labels": [
+          "Restock Priority",
+          "Need Attention",
+          "Safe"
+        ],
+        "confusion_matrix": [
+          [
+            745,
+            11,
+            0
+          ],
+          [
+            4,
+            32,
+            4
+          ],
+          [
+            0,
+            3,
+            41
+          ]
+        ],
+        "log_loss": 0.0708,
+        "mean_max_confidence": 0.9651
+      },
+      "confidence_audit": {
+        "overall_mean": 0.9651,
+        "correct_mean": 0.9723,
+        "error_mean": 0.7009,
+        "correct_median": 1.0,
+        "error_median": 0.6723,
+        "log_loss": 0.0708
+      },
+      "top_features": [
+        {
+          "feature": "est_projected_pct_7d_h",
+          "mdi_importance": 0.2907,
+          "perm_importance_mean": 0.459,
+          "perm_importance_std": 0.0325
+        },
+        {
+          "feature": "pct_of_min_stock",
+          "mdi_importance": 0.3212,
+          "perm_importance_mean": 0.3588,
+          "perm_importance_std": 0.0302
+        },
+        {
+          "feature": "est_projected_pct_30d_h",
+          "mdi_importance": 0.0403,
+          "perm_importance_mean": 0.0193,
+          "perm_importance_std": 0.0057
+        },
+        {
+          "feature": "stock_buffer",
+          "mdi_importance": 0.116,
+          "perm_importance_mean": 0.0147,
+          "perm_importance_std": 0.0082
+        },
+        {
+          "feature": "days_of_supply",
+          "mdi_importance": 0.0152,
+          "perm_importance_mean": 0.0139,
+          "perm_importance_std": 0.0034
+        },
+        {
+          "feature": "avg_daily_out_30d",
+          "mdi_importance": 0.0503,
+          "perm_importance_mean": 0.0075,
+          "perm_importance_std": 0.004
+        },
+        {
+          "feature": "est_projected_stock_30d_h",
+          "mdi_importance": 0.02,
+          "perm_importance_mean": 0.005,
+          "perm_importance_std": 0.0043
+        },
+        {
+          "feature": "current_stock",
+          "mdi_importance": 0.023,
+          "perm_importance_mean": 0.004,
+          "perm_importance_std": 0.0088
+        },
+        {
+          "feature": "demand_spike_ratio",
+          "mdi_importance": 0.0221,
+          "perm_importance_mean": 0.002,
+          "perm_importance_std": 0.0036
+        },
+        {
+          "feature": "min_stock",
+          "mdi_importance": 0.0059,
+          "perm_importance_mean": 0.0014,
+          "perm_importance_std": 0.0028
+        }
+      ],
+      "live_smoke_test_8sku": [
+        {
+          "sku": "BJ-001",
+          "name": "Handuk Bordir",
+          "predicted_status": "Safe",
+          "confidence": 0.9606
+        },
+        {
+          "sku": "BJ-002",
+          "name": "Sajadah",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BJ-003",
+          "name": "Kartu Ucapan",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BJ-004",
+          "name": "Handuk Mandi",
+          "predicted_status": "Safe",
+          "confidence": 0.9477
+        },
+        {
+          "sku": "BJ-005",
+          "name": "Pouch Kanvas",
+          "predicted_status": "Safe",
+          "confidence": 0.8094
+        },
+        {
+          "sku": "BK-001",
+          "name": "Box Hampers",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BK-002",
+          "name": "Pita Satin",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        },
+        {
+          "sku": "BK-003",
+          "name": "Paper Bag",
+          "predicted_status": "Restock Priority",
+          "confidence": 1.0
+        }
+      ],
+      "artifact": {
+        "relative_path": "ds_ml/models/rf_h7_candidate.joblib",
+        "size_kb": 491.85,
+        "reload_parity_verified": true,
+        "note": "File *.joblib diabaikan oleh .gitignore; unggah artefak pemenang final ke Google Drive ASAH."
+      }
+    }
+  }
+}
