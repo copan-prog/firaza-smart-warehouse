@@ -2,10 +2,13 @@ import { ApiError, apiRequest } from './apiClient';
 import {
   DEFAULT_STOCK_IN_CHANNELS,
   DEFAULT_STOCK_OUT_CHANNELS,
+  ITEM_CATEGORIES,
   MOVEMENT_TYPES,
   mockStore,
   saveHiddenChannels,
 } from './mockStore';
+
+export { MOVEMENT_TYPES };
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const MOCK_DELAY_MS = 180;
@@ -22,14 +25,98 @@ function findActiveItem(itemId) {
   return item;
 }
 
+function getFinishedItemPackagingPlan(finishedItem, quantity, availableStocksById) {
+  if (finishedItem.category !== ITEM_CATEGORIES.FINISHED_GOODS) {
+    throw new ApiError('Transaksi Stock-Out hanya dapat dilakukan pada item Barang Jadi.', 400);
+  }
+
+  const mappings = mockStore.packagingMap.filter(
+    (entry) => entry.finished_item_id === finishedItem.id,
+  );
+  if (mappings.length === 0) {
+    throw new ApiError(
+      `Item "${finishedItem.name}" belum memiliki pengaturan relasi kemasan.`,
+      400,
+    );
+  }
+
+  const plan = [];
+  for (const mapping of mappings) {
+    const pkgItem = mockStore.items.find(
+      (entry) => entry.id === mapping.packaging_item_id && entry.is_active,
+    );
+    if (!pkgItem) {
+      throw new ApiError('Salah satu komponen kemasan tidak aktif atau tidak ditemukan.', 400);
+    }
+
+    const requiredQty = quantity * mapping.qty_per_unit;
+    const availableStock = availableStocksById.get(pkgItem.id) ?? pkgItem.current_stock;
+
+    if (requiredQty > availableStock) {
+      throw new ApiError('Melebihi stok tersedia untuk transaksi ini.', 400);
+    }
+
+    plan.push({
+      pkgItem,
+      requiredQty,
+      nextPkgStock: availableStock - requiredQty,
+    });
+  }
+
+  return plan;
+}
+
+function isStockInDeleteLocked(movement, item) {
+  if (movement.movement_type !== MOVEMENT_TYPES.STOCK_IN) {
+    return false;
+  }
+
+  const movementOriginTime = new Date(
+    movement.original_created_at ?? movement.created_at,
+  ).getTime();
+
+  const hasSubsequentStockOut = mockStore.movements.some((entry) => {
+    if (entry.movement_type !== MOVEMENT_TYPES.STOCK_OUT || entry.item_id !== movement.item_id) {
+      return false;
+    }
+    const outEffectiveTime = new Date(entry.created_at).getTime();
+    return outEffectiveTime >= movementOriginTime;
+  });
+
+  if (hasSubsequentStockOut) {
+    return true;
+  }
+
+  return Boolean(item && item.current_stock < movement.quantity);
+}
+
 function enrichMovement(movement) {
   const item = mockStore.items.find((entry) => entry.id === movement.item_id);
+  const parentMovement = movement.parent_movement_id
+    ? mockStore.movements.find((entry) => entry.id === movement.parent_movement_id)
+    : null;
+  const parentItem = parentMovement
+    ? mockStore.items.find((entry) => entry.id === parentMovement.item_id)
+    : null;
+
+  const packagingDeductions = !movement.is_auto_packaging
+    ? mockStore.movements
+        .filter((entry) => entry.parent_movement_id === movement.id)
+        .map((entry) => ({
+          packaging_item_id: entry.item_id,
+          quantity: entry.quantity,
+        }))
+    : [];
+
   return {
     ...movement,
     item_name: item?.name ?? 'Item Terhapus',
     item_sku: item?.sku ?? '-',
     item_category: item?.category ?? '-',
     item_unit: item?.unit ?? 'pcs',
+    parent_item_name: parentItem?.name ?? null,
+    packaging_deductions: packagingDeductions,
+    is_delete_locked: isStockInDeleteLocked(movement, item),
   };
 }
 
@@ -49,7 +136,14 @@ export async function getMovements() {
   }
   await delay();
   return [...mockStore.movements]
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .sort((a, b) => {
+      const timeDiff = new Date(b.created_at) - new Date(a.created_at);
+      if (timeDiff !== 0) return timeDiff;
+      if (Boolean(a.is_auto_packaging) !== Boolean(b.is_auto_packaging)) {
+        return a.is_auto_packaging ? 1 : -1;
+      }
+      return a.id - b.id;
+    })
     .map(enrichMovement);
 }
 
@@ -65,9 +159,15 @@ export async function getChannelSuggestions(movementType) {
   const fromMovements = mockStore.movements
     .filter((entry) => entry.movement_type === movementType && entry.channel?.trim())
     .map((entry) => entry.channel.trim());
+  const fromItemSuppliers =
+    movementType === MOVEMENT_TYPES.STOCK_IN
+      ? mockStore.items
+          .filter((item) => item.is_active && item.supplier?.trim())
+          .map((item) => item.supplier.trim())
+      : [];
 
   const hiddenSet = new Set(mockStore.hiddenChannels[movementType] ?? []);
-  const uniqueList = Array.from(new Set([...defaults, ...fromMovements]))
+  const uniqueList = Array.from(new Set([...defaults, ...fromItemSuppliers, ...fromMovements]))
     .filter((channelName) => !hiddenSet.has(channelName))
     .sort((a, b) => a.localeCompare(b, 'id-ID'));
 
@@ -99,11 +199,12 @@ export async function createMovement(payload) {
   const item = findActiveItem(payload.item_id);
   const quantity = Number(payload.quantity);
   const totalPrice = Number(payload.total_price ?? 0);
+  const unitPrice = Number(payload.unit_price ?? item.unit_price ?? 0);
   const channel = String(payload.channel ?? '').trim();
   const movementType = payload.movement_type;
 
   if (!Number.isInteger(quantity) || quantity <= 0) {
-    throw new ApiError('Kuantitas harus berupa angka bulat positif (> 0).', 400);
+    throw new ApiError('Jumlah harus berupa angka bulat positif (> 0).', 400);
   }
   if (!channel) {
     throw new ApiError(
@@ -116,15 +217,64 @@ export async function createMovement(payload) {
   if (totalPrice < 0 || Number.isNaN(totalPrice)) {
     throw new ApiError('Total harga tidak boleh bernilai negatif.', 400);
   }
-  if (movementType === MOVEMENT_TYPES.STOCK_OUT && quantity > item.current_stock) {
-    throw new ApiError('Stok tidak mencukupi untuk transaksi ini', 400);
+
+  const nowIso = new Date().toISOString();
+
+  if (movementType === MOVEMENT_TYPES.STOCK_OUT) {
+    if (quantity > item.current_stock) {
+      throw new ApiError('Stok tidak mencukupi untuk transaksi ini', 400);
+    }
+
+    const availableStocksById = new Map(
+      mockStore.items.map((entry) => [entry.id, entry.current_stock]),
+    );
+    const packagingPlan = getFinishedItemPackagingPlan(item, quantity, availableStocksById);
+
+    const nextFinishedStock = item.current_stock - quantity;
+    item.current_stock = nextFinishedStock;
+    unhideChannelSuggestion(movementType, channel);
+
+    const parentId = mockStore.nextMovementId++;
+    const parentMovement = {
+      id: parentId,
+      item_id: item.id,
+      movement_type: movementType,
+      quantity,
+      channel,
+      unit_price: Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0,
+      total_price: totalPrice,
+      notes: String(payload.notes ?? '').trim(),
+      resulting_stock: nextFinishedStock,
+      parent_movement_id: null,
+      is_auto_packaging: false,
+      original_created_at: nowIso,
+      created_at: nowIso,
+    };
+
+    const childMovements = packagingPlan.map(({ pkgItem, requiredQty, nextPkgStock }) => {
+      pkgItem.current_stock = nextPkgStock;
+      return {
+        id: mockStore.nextMovementId++,
+        item_id: pkgItem.id,
+        movement_type: MOVEMENT_TYPES.STOCK_OUT,
+        quantity: requiredQty,
+        channel,
+        unit_price: 0,
+        total_price: 0,
+        notes: `Kemasan otomatis: ${item.name}`,
+        resulting_stock: nextPkgStock,
+        parent_movement_id: parentId,
+        is_auto_packaging: true,
+        original_created_at: nowIso,
+        created_at: nowIso,
+      };
+    });
+
+    mockStore.movements.unshift(parentMovement, ...childMovements);
+    return enrichMovement(parentMovement);
   }
 
-  const nextStock =
-    movementType === MOVEMENT_TYPES.STOCK_IN
-      ? item.current_stock + quantity
-      : item.current_stock - quantity;
-
+  const nextStock = item.current_stock + quantity;
   item.current_stock = nextStock;
   unhideChannelSuggestion(movementType, channel);
 
@@ -134,10 +284,14 @@ export async function createMovement(payload) {
     movement_type: movementType,
     quantity,
     channel,
+    unit_price: Number.isFinite(unitPrice) && unitPrice >= 0 ? unitPrice : 0,
     total_price: totalPrice,
     notes: String(payload.notes ?? '').trim(),
     resulting_stock: nextStock,
-    created_at: new Date().toISOString(),
+    parent_movement_id: null,
+    is_auto_packaging: false,
+    original_created_at: nowIso,
+    created_at: nowIso,
   };
 
   mockStore.movements.unshift(created);
@@ -158,54 +312,141 @@ export async function updateMovement(movementId, payload) {
     throw new ApiError('Data transaksi tidak ditemukan.', 404);
   }
   const existing = mockStore.movements[index];
-  const item = findActiveItem(payload.item_id ?? existing.item_id);
+  if (existing.is_auto_packaging || existing.parent_movement_id) {
+    throw new ApiError(
+      'Transaksi kemasan otomatis mengikuti transaksi Barang Jadi induknya.',
+      400,
+    );
+  }
 
+  if (payload.item_id !== undefined && Number(payload.item_id) !== existing.item_id) {
+    throw new ApiError('Nama item tidak dapat diubah saat mengedit transaksi.', 400);
+  }
+  if (payload.movement_type !== undefined && payload.movement_type !== existing.movement_type) {
+    throw new ApiError('Jenis mutasi tidak dapat diubah saat mengedit transaksi.', 400);
+  }
+
+  const nextItem = findActiveItem(existing.item_id);
   const nextQuantity = Number(payload.quantity);
-  const nextType = payload.movement_type ?? existing.movement_type;
+  const nextType = existing.movement_type;
   const nextChannel = String(payload.channel ?? '').trim();
   const nextTotalPrice = Number(payload.total_price ?? 0);
+  const nextUnitPrice = Number(payload.unit_price ?? nextItem.unit_price ?? 0);
 
   if (!Number.isInteger(nextQuantity) || nextQuantity <= 0) {
-    throw new ApiError('Kuantitas harus berupa angka bulat positif (> 0).', 400);
+    throw new ApiError('Jumlah harus berupa angka bulat positif (> 0).', 400);
   }
   if (!nextChannel) {
-    throw new ApiError('Sumber / kanal wajib diisi.', 400);
+    throw new ApiError(
+      nextType === MOVEMENT_TYPES.STOCK_IN
+        ? 'Supplier wajib diisi.'
+        : 'Sumber Order / kanal wajib diisi.',
+      400,
+    );
+  }
+  if (nextTotalPrice < 0 || Number.isNaN(nextTotalPrice)) {
+    throw new ApiError('Total harga tidak boleh bernilai negatif.', 400);
   }
 
-  // Revert previous stock effect before applying the edited movement
-  const revertedStock =
-    existing.movement_type === MOVEMENT_TYPES.STOCK_IN
-      ? item.current_stock - existing.quantity
-      : item.current_stock + existing.quantity;
+  // Simulate stock rollback in memory first so validation failures leave mockStore untouched
+  const revertedStocksById = new Map(
+    mockStore.items.map((entry) => [entry.id, entry.current_stock]),
+  );
 
-  if (nextType === MOVEMENT_TYPES.STOCK_OUT && nextQuantity > revertedStock) {
-    throw new ApiError('Stok tidak mencukupi untuk transaksi ini', 400);
+  const prevMainStock = revertedStocksById.get(existing.item_id);
+  if (prevMainStock !== undefined) {
+    const revertedMain =
+      existing.movement_type === MOVEMENT_TYPES.STOCK_IN
+        ? prevMainStock - existing.quantity
+        : prevMainStock + existing.quantity;
+    revertedStocksById.set(existing.item_id, revertedMain);
   }
 
-  const finalStock =
-    nextType === MOVEMENT_TYPES.STOCK_IN
-      ? revertedStock + nextQuantity
-      : revertedStock - nextQuantity;
-
-  if (finalStock < 0) {
-    throw new ApiError('Stok tidak mencukupi untuk transaksi ini', 400);
+  const existingChildren = mockStore.movements.filter(
+    (entry) => entry.parent_movement_id === existing.id,
+  );
+  for (const child of existingChildren) {
+    const currentChildItemStock = revertedStocksById.get(child.item_id);
+    if (currentChildItemStock !== undefined) {
+      revertedStocksById.set(child.item_id, currentChildItemStock + child.quantity);
+    }
   }
 
-  item.current_stock = finalStock;
+  const baseNextItemStock = revertedStocksById.get(nextItem.id) ?? nextItem.current_stock;
+  let finalNextItemStock = baseNextItemStock;
+  let packagingPlan = [];
+
+  if (nextType === MOVEMENT_TYPES.STOCK_OUT) {
+    if (nextQuantity > Math.max(0, baseNextItemStock) || baseNextItemStock - nextQuantity < 0) {
+      throw new ApiError('Stok tidak mencukupi untuk transaksi ini', 400);
+    }
+    packagingPlan = getFinishedItemPackagingPlan(nextItem, nextQuantity, revertedStocksById);
+    finalNextItemStock = baseNextItemStock - nextQuantity;
+  } else {
+    finalNextItemStock = baseNextItemStock + nextQuantity;
+    if (finalNextItemStock < 0) {
+      throw new ApiError('Stok tidak mencukupi untuk perubahan transaksi ini', 400);
+    }
+  }
+
+  // Commit all stock mutations atomically after all validations pass
+  for (const [itemId, revertedStockVal] of revertedStocksById.entries()) {
+    const targetItem = mockStore.items.find((entry) => entry.id === itemId);
+    if (targetItem) {
+      targetItem.current_stock = revertedStockVal;
+    }
+  }
+
+  nextItem.current_stock = finalNextItemStock;
+  const nowIso = new Date().toISOString();
   unhideChannelSuggestion(nextType, nextChannel);
 
-  const updated = {
+  const preservedOriginTime = existing.original_created_at ?? existing.created_at;
+
+  const updatedParent = {
     ...existing,
-    item_id: item.id,
+    item_id: nextItem.id,
     movement_type: nextType,
     quantity: nextQuantity,
     channel: nextChannel,
+    unit_price: Number.isFinite(nextUnitPrice) && nextUnitPrice >= 0 ? nextUnitPrice : 0,
     total_price: nextTotalPrice,
     notes: String(payload.notes ?? '').trim(),
-    resulting_stock: finalStock,
+    resulting_stock: finalNextItemStock,
+    parent_movement_id: null,
+    is_auto_packaging: false,
+    original_created_at: preservedOriginTime,
+    created_at: nowIso,
   };
-  mockStore.movements[index] = updated;
-  return enrichMovement(updated);
+
+  mockStore.movements = mockStore.movements.filter(
+    (entry) => entry.id !== existing.id && entry.parent_movement_id !== existing.id,
+  );
+
+  const newChildren =
+    nextType === MOVEMENT_TYPES.STOCK_OUT
+      ? packagingPlan.map(({ pkgItem, requiredQty, nextPkgStock }) => {
+          pkgItem.current_stock = nextPkgStock;
+          return {
+            id: mockStore.nextMovementId++,
+            item_id: pkgItem.id,
+            movement_type: MOVEMENT_TYPES.STOCK_OUT,
+            quantity: requiredQty,
+            channel: nextChannel,
+            unit_price: 0,
+            total_price: 0,
+            notes: `Kemasan otomatis: ${nextItem.name}`,
+            resulting_stock: nextPkgStock,
+            parent_movement_id: updatedParent.id,
+            is_auto_packaging: true,
+            original_created_at: preservedOriginTime,
+            created_at: nowIso,
+          };
+        })
+      : [];
+
+  mockStore.movements.unshift(updatedParent, ...newChildren);
+  return enrichMovement(updatedParent);
 }
 
 export async function deleteMovement(movementId) {
@@ -218,7 +459,20 @@ export async function deleteMovement(movementId) {
     throw new ApiError('Data transaksi tidak ditemukan.', 404);
   }
   const target = mockStore.movements[index];
+  if (target.is_auto_packaging || target.parent_movement_id) {
+    throw new ApiError(
+      'Transaksi kemasan otomatis mengikuti transaksi Barang Jadi induknya.',
+      400,
+    );
+  }
+
   const item = mockStore.items.find((entry) => entry.id === target.item_id);
+  if (isStockInDeleteLocked(target, item)) {
+    throw new ApiError(
+      'Transaksi Stock-In ini tidak dapat dihapus karena item sudah memiliki transaksi Stock-Out setelahnya.',
+      400,
+    );
+  }
   if (item) {
     const adjusted =
       target.movement_type === MOVEMENT_TYPES.STOCK_IN
@@ -226,7 +480,20 @@ export async function deleteMovement(movementId) {
         : item.current_stock + target.quantity;
     item.current_stock = Math.max(0, adjusted);
   }
-  mockStore.movements.splice(index, 1);
+
+  const childMovements = mockStore.movements.filter(
+    (entry) => entry.parent_movement_id === target.id,
+  );
+  for (const child of childMovements) {
+    const pkgItem = mockStore.items.find((entry) => entry.id === child.item_id);
+    if (pkgItem) {
+      pkgItem.current_stock += child.quantity;
+    }
+  }
+
+  mockStore.movements = mockStore.movements.filter(
+    (entry) => entry.id !== movementId && entry.parent_movement_id !== movementId,
+  );
   return { id: movementId, deleted: true };
 }
 
@@ -322,4 +589,3 @@ export async function deleteOpname(opnameId) {
   mockStore.opnames.splice(index, 1);
   return { id: opnameId, deleted: true };
 }
-

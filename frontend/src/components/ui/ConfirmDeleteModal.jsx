@@ -11,6 +11,7 @@ export default function ConfirmDeleteModal({
   warningNote = '',
   confirmLabel = 'Ya, Hapus',
   isSubmitting = false,
+  children,
 }) {
   const resolvedTitle = itemName ? `Hapus Item ${itemName}` : title;
 
@@ -34,7 +35,11 @@ export default function ConfirmDeleteModal({
           {resolvedTitle}
         </h2>
 
-        {itemName ? (
+        {children ? (
+          <div className="mt-1 max-w-[300px] text-[11px] leading-[1.55] text-[#6C7B7B] sm:mt-1 sm:max-w-[340px] sm:text-[12px]">
+            {children}
+          </div>
+        ) : itemName ? (
           <p className="mt-1 max-w-[300px] text-[11px] leading-[1.55] text-[#6C7B7B] sm:mt-1 sm:max-w-[320px] sm:text-[12px]">
             <span>
               {warningNote ? 'Yakin ingin menghapus ' : 'Apakah anda yakin ingin menghapus item '}
