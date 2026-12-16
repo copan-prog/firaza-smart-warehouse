@@ -6,11 +6,14 @@ from zoneinfo import ZoneInfo
 WIB_TZ = ZoneInfo("Asia/Jakarta")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DS_ML_DIR = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = PROJECT_ROOT / "database" / "schema.sql"
 VERIFY_SQL_PATH = PROJECT_ROOT / "database" / "verify_schema.sql"
 DATA_RAW_DIR = PROJECT_ROOT / "data" / "raw"
 DATA_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 REPORTS_DIR = PROJECT_ROOT / "data" / "reports"
+ML_REPORTS_DIR = DS_ML_DIR / "reports"
+ML_MODELS_DIR = DS_ML_DIR / "models"
 
 VALID_CATEGORIES = ("Barang Jadi", "Bahan Kemasan")
 VALID_MOVEMENT_TYPES = ("Stock-In", "Stock-Out")
