@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 
 const COLORED_HEADER_TONES = {
   brand: 'border-b border-[#157A62] bg-[#157A62] text-white',
+  info: 'border-b border-[#00559B] bg-[#00559B] text-white',
   warning: 'border-b border-[#C45A0A] bg-[#C45A0A] text-white',
   danger: 'border-b border-red-600 bg-red-600 text-white',
   safe: 'border-b border-[#237546] bg-[#237546] text-white',
