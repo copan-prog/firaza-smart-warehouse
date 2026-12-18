@@ -62,16 +62,23 @@ export function formatMovementDateTimeParts(isoString) {
   };
 }
 
-export function getJakartaMonthYear(isoString) {
+export function getJakartaDateParts(isoString) {
   const date = new Date(isoString);
   const parts = new Intl.DateTimeFormat('en-US', {
+    day: 'numeric',
     month: 'numeric',
     year: 'numeric',
     timeZone: JAKARTA_TIMEZONE,
   }).formatToParts(date);
 
+  const day = Number(parts.find((part) => part.type === 'day')?.value);
   const month = Number(parts.find((part) => part.type === 'month')?.value);
   const year = Number(parts.find((part) => part.type === 'year')?.value);
+  return { day, month, year };
+}
+
+export function getJakartaMonthYear(isoString) {
+  const { month, year } = getJakartaDateParts(isoString);
   return { month, year };
 }
 

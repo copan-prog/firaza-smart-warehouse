@@ -311,6 +311,62 @@ function formatMetricNumber(value) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+function getMockReferenceNowMs() {
+  const nowMs = Date.now();
+  const hasRecentMovement = mockStore.movements.some(
+    (movement) => new Date(movement.created_at).getTime() >= nowMs - DAYS_WINDOW_30 * MS_PER_DAY,
+  );
+  if (hasRecentMovement || mockStore.movements.length === 0) {
+    return nowMs;
+  }
+  // Anchor ke timestamp transaksi terbaru pada seed data agar metrik 30 hari tidak kedaluwarsa sebelum ada transaksi baru
+  return mockStore.movements.reduce(
+    (latestMs, movement) => Math.max(latestMs, new Date(movement.created_at).getTime()),
+    0,
+  );
+}
+
+export function computeItemSupplyMetrics(item, referenceNowMs = getMockReferenceNowMs()) {
+  const pctOfMinStock =
+    item.min_stock > 0
+      ? Math.round((item.current_stock / item.min_stock) * PERCENT_SCALE)
+      : item.current_stock > 0
+        ? PERCENT_SCALE
+        : 0;
+
+  const cutoffMs = referenceNowMs - DAYS_WINDOW_30 * MS_PER_DAY;
+  const totalOut30d = mockStore.movements
+    .filter(
+      (movement) =>
+        movement.item_id === item.id &&
+        movement.movement_type === MOVEMENT_TYPES.STOCK_OUT &&
+        new Date(movement.created_at).getTime() >= cutoffMs,
+    )
+    .reduce((sum, movement) => sum + Number(movement.quantity || 0), 0);
+
+  const avgDailyOut30d = totalOut30d > 0 ? Number((totalOut30d / DAYS_WINDOW_30).toFixed(1)) : 0;
+  let daysOfSupply = null;
+  if (item.current_stock === 0) {
+    daysOfSupply = 0;
+  } else if (avgDailyOut30d > 0) {
+    daysOfSupply = Math.max(1, Math.round(item.current_stock / avgDailyOut30d));
+  }
+
+  const dailyOutLabel =
+    avgDailyOut30d > 0
+      ? `${formatMetricNumber(avgDailyOut30d)} ${item.unit} / hari`
+      : `0 ${item.unit} / hari`;
+  const daysOfSupplyLabel = daysOfSupply !== null ? `${daysOfSupply} hari` : 'Belum ada data';
+
+  return {
+    pctOfMinStock,
+    avgDailyOut30d,
+    daysOfSupply,
+    dailyOutLabel,
+    daysOfSupplyLabel,
+  };
+}
+
 function buildPackagingRelationText(item, status) {
   if (item.category === ITEM_CATEGORIES.PACKAGING_MATERIAL) {
     const linkedFinishedItems = mockStore.packagingMap
@@ -373,30 +429,14 @@ export async function getItemPriorityReason(itemId) {
   }
 
   const status = computeFallbackStatus(item.current_stock, item.min_stock);
-  const pctOfMinStock =
-    item.min_stock > 0
-      ? Math.round((item.current_stock / item.min_stock) * PERCENT_SCALE)
-      : item.current_stock > 0
-        ? PERCENT_SCALE
-        : 0;
+  const {
+    pctOfMinStock,
+    avgDailyOut30d,
+    daysOfSupply,
+    dailyOutLabel,
+    daysOfSupplyLabel,
+  } = computeItemSupplyMetrics(item);
 
-  const cutoffMs = Date.now() - DAYS_WINDOW_30 * MS_PER_DAY;
-  const totalOut30d = mockStore.movements
-    .filter(
-      (movement) =>
-        movement.item_id === item.id &&
-        movement.movement_type === MOVEMENT_TYPES.STOCK_OUT &&
-        new Date(movement.created_at).getTime() >= cutoffMs,
-    )
-    .reduce((sum, movement) => sum + Number(movement.quantity || 0), 0);
-
-  const avgDailyOut30d = totalOut30d > 0 ? Number((totalOut30d / DAYS_WINDOW_30).toFixed(1)) : 0;
-  const daysOfSupply =
-    avgDailyOut30d > 0 ? Math.max(0, Math.round(item.current_stock / avgDailyOut30d)) : null;
-
-  const dailyOutLabel =
-    avgDailyOut30d > 0 ? `${formatMetricNumber(avgDailyOut30d)} ${item.unit} / hari` : `0 ${item.unit} / hari`;
-  const daysOfSupplyLabel = daysOfSupply !== null ? `${daysOfSupply} hari` : 'Belum ada data';
   const rateSuffix =
     avgDailyOut30d > 0 && daysOfSupply !== null
       ? ` Dengan laju keluar ${formatMetricNumber(avgDailyOut30d)} ${item.unit} per hari, persediaan diperkirakan bertahan sekitar ${daysOfSupply} hari.`

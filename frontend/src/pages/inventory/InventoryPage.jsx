@@ -176,31 +176,45 @@ export default function InventoryPage() {
         <div className="rounded-xl bg-[#E2E9E6] p-[1.5px] transition-all duration-300 hover:bg-gradient-to-br hover:from-[#072E1E] hover:via-[#157A62] hover:to-[#2ECC71] hover:shadow-[0_6px_20px_-6px_rgba(7,46,30,0.35)]">
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Total Item</p>
-            <p className="mt-2 text-xl lg:text-2xl font-bold text-[#157A62]">{formatNumber(summary.total)}</p>
+            {isLoading ? (
+              <div className="mt-2 h-8 w-14 animate-pulse rounded bg-gray-200/80" />
+            ) : (
+              <p className="mt-2 text-xl lg:text-2xl font-bold text-[#157A62]">
+                {formatNumber(summary.total)}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="rounded-xl bg-[#E2E9E6] p-[1.5px] transition-all duration-300 hover:bg-gradient-to-br hover:from-[#072E1E] hover:via-[#157A62] hover:to-[#2ECC71] hover:shadow-[0_6px_20px_-6px_rgba(7,46,30,0.35)]">
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Barang Jadi</p>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
-                {formatNumber(summary.finishedGoods)}
-              </span>
-              <span className="text-xs text-[#6C7B7B]">item</span>
-            </div>
+            {isLoading ? (
+              <div className="mt-2 h-8 w-20 animate-pulse rounded bg-gray-200/80" />
+            ) : (
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
+                  {formatNumber(summary.finishedGoods)}
+                </span>
+                <span className="text-xs text-[#6C7B7B]">item</span>
+              </div>
+            )}
           </div>
         </div>
 
         <div className="rounded-xl bg-[#E2E9E6] p-[1.5px] transition-all duration-300 hover:bg-gradient-to-br hover:from-[#072E1E] hover:via-[#157A62] hover:to-[#2ECC71] hover:shadow-[0_6px_20px_-6px_rgba(7,46,30,0.35)]">
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Barang Kemasan</p>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
-                {formatNumber(summary.packagingMaterials)}
-              </span>
-              <span className="text-xs text-[#6C7B7B]">item</span>
-            </div>
+            {isLoading ? (
+              <div className="mt-2 h-8 w-20 animate-pulse rounded bg-gray-200/80" />
+            ) : (
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-xl sm:text-2xl font-bold text-[#182A2A]">
+                  {formatNumber(summary.packagingMaterials)}
+                </span>
+                <span className="text-xs text-[#6C7B7B]">item</span>
+              </div>
+            )}
           </div>
         </div>
       </div>
