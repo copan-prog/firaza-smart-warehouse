@@ -42,6 +42,26 @@ export function formatMovementTimestamp(isoString) {
   return `${datePart} · ${timePart}`;
 }
 
+export function formatMovementDateTimeParts(isoString) {
+  const date = new Date(isoString);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: JAKARTA_TIMEZONE,
+  }).formatToParts(date);
+
+  const getPart = (type) => parts.find((part) => part.type === type)?.value ?? '';
+
+  return {
+    date: `${getPart('day')}/${getPart('month')}/${getPart('year')}`,
+    time: `${getPart('hour')}:${getPart('minute')}`,
+  };
+}
+
 export function getJakartaMonthYear(isoString) {
   const date = new Date(isoString);
   const parts = new Intl.DateTimeFormat('en-US', {
