@@ -120,13 +120,40 @@ function enrichMovement(movement) {
   };
 }
 
+function isOpnameDeleteLocked(opname, item) {
+  if (opname.difference <= 0) {
+    return false;
+  }
+
+  const opnameOriginTime = new Date(
+    opname.original_audited_at ?? opname.audited_at,
+  ).getTime();
+
+  const hasSubsequentStockOut = mockStore.movements.some((entry) => {
+    if (entry.movement_type !== MOVEMENT_TYPES.STOCK_OUT || entry.item_id !== opname.item_id) {
+      return false;
+    }
+    const outEffectiveTime = new Date(entry.created_at).getTime();
+    return outEffectiveTime >= opnameOriginTime;
+  });
+
+  if (hasSubsequentStockOut) {
+    return true;
+  }
+
+  return Boolean(item && item.current_stock < opname.difference);
+}
+
 function enrichOpname(opname) {
   const item = mockStore.items.find((entry) => entry.id === opname.item_id);
   return {
     ...opname,
     item_name: item?.name ?? 'Item Terhapus',
     item_sku: item?.sku ?? '-',
+    item_category: item?.category ?? '-',
     item_unit: item?.unit ?? 'pcs',
+    item_unit_price: item?.unit_price ?? 0,
+    is_delete_locked: isOpnameDeleteLocked(opname, item),
   };
 }
 
@@ -513,19 +540,24 @@ export async function createOpname(payload) {
   }
   await delay();
   const item = findActiveItem(payload.item_id);
+  if (
+    payload.actual_stock === '' ||
+    payload.actual_stock === null ||
+    payload.actual_stock === undefined
+  ) {
+    throw new ApiError('Stok aktual wajib diisi.', 400);
+  }
   const actualStock = Number(payload.actual_stock);
   const reason = String(payload.reason ?? '').trim();
 
   if (!Number.isInteger(actualStock) || actualStock < 0) {
     throw new ApiError('Stok fisik tidak boleh bernilai negatif.', 400);
   }
-  if (!reason) {
-    throw new ApiError('Alasan penyesuaian wajib diisi.', 400);
-  }
 
   const systemStock = item.current_stock;
   const difference = actualStock - systemStock;
   item.current_stock = actualStock;
+  const nowIso = new Date().toISOString();
 
   const created = {
     id: mockStore.nextOpnameId++,
@@ -534,7 +566,8 @@ export async function createOpname(payload) {
     actual_stock: actualStock,
     difference,
     reason,
-    audited_at: new Date().toISOString(),
+    original_audited_at: nowIso,
+    audited_at: nowIso,
   };
   mockStore.opnames.unshift(created);
   return enrichOpname(created);
@@ -553,25 +586,45 @@ export async function updateOpname(opnameId, payload) {
     throw new ApiError('Data stock opname tidak ditemukan.', 404);
   }
   const existing = mockStore.opnames[index];
+  if (payload.item_id !== undefined && Number(payload.item_id) !== existing.item_id) {
+    throw new ApiError('Nama item tidak dapat diubah saat mengedit stock opname.', 400);
+  }
+
   const item = findActiveItem(existing.item_id);
+  if (
+    payload.actual_stock === '' ||
+    payload.actual_stock === null ||
+    payload.actual_stock === undefined
+  ) {
+    throw new ApiError('Stok aktual wajib diisi.', 400);
+  }
   const actualStock = Number(payload.actual_stock);
   const reason = String(payload.reason ?? '').trim();
 
   if (!Number.isInteger(actualStock) || actualStock < 0) {
     throw new ApiError('Stok fisik tidak boleh bernilai negatif.', 400);
   }
-  if (!reason) {
-    throw new ApiError('Alasan penyesuaian wajib diisi.', 400);
+
+  const nextDifference = actualStock - existing.system_stock;
+  const stockDelta = nextDifference - existing.difference;
+  const nextCurrentStock = item.current_stock + stockDelta;
+
+  if (nextCurrentStock < 0) {
+    const minAllowedActual = existing.actual_stock - item.current_stock;
+    throw new ApiError(
+      `Stok aktual minimal ${minAllowedActual} ${item.unit} karena sebagian stok sudah keluar.`,
+      400,
+    );
   }
 
-  const difference = actualStock - existing.system_stock;
-  item.current_stock = actualStock;
+  item.current_stock = nextCurrentStock;
 
   const updated = {
     ...existing,
     actual_stock: actualStock,
-    difference,
+    difference: nextDifference,
     reason,
+    updated_at: new Date().toISOString(),
   };
   mockStore.opnames[index] = updated;
   return enrichOpname(updated);
@@ -586,6 +639,27 @@ export async function deleteOpname(opnameId) {
   if (index === -1) {
     throw new ApiError('Data stock opname tidak ditemukan.', 404);
   }
+   const target = mockStore.opnames[index];
+  const item = mockStore.items.find((entry) => entry.id === target.item_id);
+
+  if (isOpnameDeleteLocked(target, item)) {
+    throw new ApiError(
+      'Data stock opname ini tidak dapat dihapus karena stok hasil penyesuaian sudah terpakai.',
+      400,
+    );
+  }
+
+  if (item) {
+    const revertedStock = item.current_stock - target.difference;
+    if (revertedStock < 0) {
+      throw new ApiError(
+        'Penghapusan dibatalkan karena akan menyebabkan stok item menjadi negatif.',
+        400,
+      );
+    }
+    item.current_stock = revertedStock;
+  }
+
   mockStore.opnames.splice(index, 1);
   return { id: opnameId, deleted: true };
 }
