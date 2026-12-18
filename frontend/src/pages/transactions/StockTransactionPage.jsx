@@ -305,11 +305,15 @@ export default function StockTransactionPage() {
         <div className="rounded-xl bg-[#E2E9E6] p-[1.5px] transition-all duration-300 hover:bg-gradient-to-br hover:from-[#072E1E] hover:via-[#157A62] hover:to-[#2ECC71] hover:shadow-[0_6px_20px_-6px_rgba(7,46,30,0.35)]">
           <div className="h-full rounded-[10.5px] bg-white px-6 py-5">
             <p className="text-xs font-medium text-[#182A2A]">Total Item</p>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-xl lg:text-2xl font-bold text-[#157A62]">
-                {formatNumber(summary.totalFinishedGoodsStock)}
-              </span>
-            </div>
+            {isLoading ? (
+              <div className="mt-2 h-8 w-14 animate-pulse rounded bg-gray-200/80" />
+            ) : (
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-xl lg:text-2xl font-bold text-[#157A62]">
+                  {formatNumber(summary.totalFinishedGoodsStock)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -319,14 +323,21 @@ export default function StockTransactionPage() {
               <p className="text-xs font-semibold text-[#237546]">Stock In</p>
               <p className="text-xs text-[#6C7B7B]">Total Harga</p>
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-3">
-              <span className="text-xl lg:text-2xl font-bold text-[#182A2A]">
-                {formatNumber(summary.stockInCount)}
-              </span>
-              <span className="truncate text-right text-base font-semibold text-[#182A2A] lg:text-lg">
-                {formatCurrency(summary.stockInTotalPrice)}
-              </span>
-            </div>
+            {isLoading ? (
+              <div className="mt-2 flex items-baseline justify-between gap-3">
+                <div className="h-8 w-12 animate-pulse rounded bg-gray-200/80" />
+                <div className="h-6 w-28 animate-pulse rounded bg-gray-200/80" />
+              </div>
+            ) : (
+              <div className="mt-2 flex items-baseline justify-between gap-3">
+                <span className="text-xl lg:text-2xl font-bold text-[#182A2A]">
+                  {formatNumber(summary.stockInCount)}
+                </span>
+                <span className="truncate text-right text-base font-semibold text-[#182A2A] lg:text-lg">
+                  {formatCurrency(summary.stockInTotalPrice)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -336,14 +347,21 @@ export default function StockTransactionPage() {
               <p className="text-xs font-semibold text-[#C53030]">Stock Out</p>
               <p className="text-xs text-[#6C7B7B]">Total Harga</p>
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-3">
-              <span className="text-xl lg:text-2xl font-bold text-[#182A2A]">
-                {formatNumber(summary.stockOutCount)}
-              </span>
-              <span className="truncate text-right text-base font-semibold text-[#182A2A] lg:text-lg">
-                {formatCurrency(summary.stockOutTotalPrice)}
-              </span>
-            </div>
+            {isLoading ? (
+              <div className="mt-2 flex items-baseline justify-between gap-3">
+                <div className="h-8 w-12 animate-pulse rounded bg-gray-200/80" />
+                <div className="h-6 w-28 animate-pulse rounded bg-gray-200/80" />
+              </div>
+            ) : (
+              <div className="mt-2 flex items-baseline justify-between gap-3">
+                <span className="text-xl lg:text-2xl font-bold text-[#182A2A]">
+                  {formatNumber(summary.stockOutCount)}
+                </span>
+                <span className="truncate text-right text-base font-semibold text-[#182A2A] lg:text-lg">
+                  {formatCurrency(summary.stockOutTotalPrice)}
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
