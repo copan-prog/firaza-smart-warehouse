@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import ChatbotWidget from '../chatbot/ChatbotWidget';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 
@@ -17,6 +18,10 @@ export default function MainLayout() {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const location = useLocation();
   const pageTitle = ROUTE_TITLES[location.pathname] ?? 'Workspace';
+
+  useEffect(() => {
+    document.title = `${pageTitle} - Firaza`;
+  }, [pageTitle]);
 
   const handleToggleSidebar = () => {
     if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
@@ -45,6 +50,7 @@ export default function MainLayout() {
           />
         </main>
       </div>
+      <ChatbotWidget />
     </div>
   );
 }
