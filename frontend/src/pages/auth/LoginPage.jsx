@@ -2,12 +2,10 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { useToast } from '../../hooks/useToast';
 import { DEFAULT_REDIRECT_PATH, getSafeRedirectPath } from '../../services/authService';
 
 export default function LoginPage() {
   const { isAuthenticated, isInitializing, login } = useAuth();
-  const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -48,7 +46,7 @@ export default function LoginPage() {
   };
 
   const handleForgotPasswordClick = () => {
-    showToast('Fitur Lupa Kata Sandi & OTP Email akan tersedia pada tahap M4.', 'info');
+    navigate('/forgot-password');
   };
 
   return (
