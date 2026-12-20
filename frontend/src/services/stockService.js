@@ -1,4 +1,5 @@
 import { ApiError, apiRequest } from './apiClient';
+import { getJakartaMonthYear } from '../utils/formatters';
 import {
   DEFAULT_STOCK_IN_CHANNELS,
   DEFAULT_STOCK_OUT_CHANNELS,
@@ -12,6 +13,7 @@ export { MOVEMENT_TYPES };
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const MOCK_DELAY_MS = 180;
+const ALL_MONTHS_FILTER = 'ALL';
 
 function delay(ms = MOCK_DELAY_MS) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -172,6 +174,25 @@ export async function getMovements() {
       return a.id - b.id;
     })
     .map(enrichMovement);
+}
+
+export async function getMovementsForExport({ month, year }) {
+  if (!USE_MOCK) {
+    const params = new URLSearchParams({ year: String(year) });
+    if (month !== ALL_MONTHS_FILTER) {
+      params.set('month', String(month));
+    }
+    return apiRequest(`/movements?${params.toString()}`);
+  }
+
+  const allMovements = await getMovements();
+  return allMovements.filter((entry) => {
+    const { month: entryMonth, year: entryYear } = getJakartaMonthYear(entry.created_at);
+    const matchesYear = String(entryYear) === String(year);
+    const matchesMonth =
+      month === ALL_MONTHS_FILTER || String(entryMonth) === String(month);
+    return matchesYear && matchesMonth;
+  });
 }
 
 export async function getChannelSuggestions(movementType) {
@@ -532,6 +553,25 @@ export async function getOpnames() {
   return [...mockStore.opnames]
     .sort((a, b) => new Date(b.audited_at) - new Date(a.audited_at))
     .map(enrichOpname);
+}
+
+export async function getOpnamesForExport({ month, year }) {
+  if (!USE_MOCK) {
+    const params = new URLSearchParams({ year: String(year) });
+    if (month !== ALL_MONTHS_FILTER) {
+      params.set('month', String(month));
+    }
+    return apiRequest(`/opnames?${params.toString()}`);
+  }
+
+  const allOpnames = await getOpnames();
+  return allOpnames.filter((entry) => {
+    const { month: entryMonth, year: entryYear } = getJakartaMonthYear(entry.audited_at);
+    const matchesYear = String(entryYear) === String(year);
+    const matchesMonth =
+      month === ALL_MONTHS_FILTER || String(entryMonth) === String(month);
+    return matchesYear && matchesMonth;
+  });
 }
 
 export async function createOpname(payload) {
