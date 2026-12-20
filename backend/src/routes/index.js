@@ -1,5 +1,8 @@
 import { Router } from 'express';
 import { checkDatabaseHealth } from '../config/db.js';
+import { checkAiServiceHealth } from '../services/aiPredictionService.js';
+import aiRoutes from './aiRoutes.js';
+import authRoutes from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
 import itemRoutes from './itemRoutes.js';
 import movementRoutes from './movementRoutes.js';
@@ -17,6 +20,10 @@ router.get('/health', async (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+
+router.use('/auth', authRoutes);
+router.use('/ai', aiRoutes);
 
 router.use('/dashboard', dashboardRoutes);
 router.use('/items', itemRoutes);

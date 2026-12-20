@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,14 @@ export function isDatabaseConfigured() {
   return Boolean(url) && !url.includes('USER:PASSWORD@HOST');
 }
 
+export function isAuthConfigured() {
+  const email = (process.env.AUTH_ADMIN_EMAIL ?? '').trim();
+  const password = process.env.AUTH_ADMIN_PASSWORD ?? '';
+  return Boolean(email && password);
+}
+
+const runtimeFallbackSecret = crypto.randomBytes(32).toString('hex');
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -47,4 +56,10 @@ export const env = {
   dbSsl: process.env.DB_SSL,
   tz: process.env.TZ || 'Asia/Jakarta',
   aiServiceUrl: (process.env.AI_SERVICE_URL ?? '').trim(),
+  auth: {
+    adminEmail: (process.env.AUTH_ADMIN_EMAIL ?? '').trim().toLowerCase(),
+    adminPassword: process.env.AUTH_ADMIN_PASSWORD ?? '',
+    adminName: (process.env.AUTH_ADMIN_NAME ?? 'Admin Firaza').trim() || 'Admin Firaza',
+    tokenSecret: (process.env.AUTH_TOKEN_SECRET ?? '').trim() || runtimeFallbackSecret,
+  },
 };
