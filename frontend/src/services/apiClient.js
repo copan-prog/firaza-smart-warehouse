@@ -22,7 +22,6 @@ export async function apiRequest(endpoint, options = {}) {
 
   try {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
-      credentials: 'include',
       signal: controller.signal,
       ...options,
       headers: {
