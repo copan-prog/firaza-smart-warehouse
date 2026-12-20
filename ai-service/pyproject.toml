@@ -1,0 +1,30 @@
+[project]
+name = "firaza-ai-service"
+version = "1.0.0"
+description = "FastAPI ML Inference Service untuk Prediksi Risiko Stok 3 Hari Ke Depan (XGBoost H=3) - Firaza A26-CS313"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "joblib>=1.6.0",
+    "scikit-learn>=1.9.1",
+    "xgboost>=3.2.0",
+    "tzdata>=2024.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

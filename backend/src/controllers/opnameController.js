@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../config/db.js';
+import { safeRefreshAiPredictions } from '../services/aiPredictionService.js';
 import { ApiError } from '../utils/errors.js';
 import { isNonNegativePgInt, parsePositiveId } from '../utils/status.js';
 
@@ -135,6 +136,7 @@ export async function createOpname(req, res) {
     return inserted.rows[0].id;
   });
 
+  await safeRefreshAiPredictions({ itemIds: [itemId], context: 'createOpname' });
   const created = await fetchEnrichedOpnameById(createdId);
   res.status(201).json(created);
 }
@@ -164,7 +166,7 @@ export async function updateOpname(req, res) {
     throw new ApiError('Alasan penyesuaian stock opname wajib diisi.', 400);
   }
 
-  await withTransaction(async (client) => {
+  const affectedItemId = await withTransaction(async (client) => {
     const existingRes = await client.query('SELECT * FROM stock_opname WHERE id = $1 FOR UPDATE', [
       opnameId,
     ]);
@@ -210,8 +212,10 @@ export async function updateOpname(req, res) {
       `,
       [actualStock, nextDifference, reason, opnameId],
     );
+    return item.id;
   });
 
+  await safeRefreshAiPredictions({ itemIds: [affectedItemId], context: 'updateOpname' });
   const updated = await fetchEnrichedOpnameById(opnameId);
   res.json(updated);
 }
@@ -222,7 +226,7 @@ export async function deleteOpname(req, res) {
     throw new ApiError('ID stock opname tidak valid.', 400);
   }
 
-  await withTransaction(async (client) => {
+  const affectedItemId = await withTransaction(async (client) => {
     const existingRes = await client.query('SELECT * FROM stock_opname WHERE id = $1 FOR UPDATE', [
       opnameId,
     ]);
@@ -269,7 +273,9 @@ export async function deleteOpname(req, res) {
     }
 
     await client.query('DELETE FROM stock_opname WHERE id = $1', [opnameId]);
+    return target.item_id;
   });
 
+  await safeRefreshAiPredictions({ itemIds: [affectedItemId], context: 'deleteOpname' });
   res.json({ id: opnameId, deleted: true });
 }

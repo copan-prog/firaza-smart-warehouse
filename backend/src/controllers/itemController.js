@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../config/db.js';
+import { safeRefreshAiPredictions } from '../services/aiPredictionService.js';
 import { ApiError } from '../utils/errors.js';
 import {
   ITEM_CATEGORIES,
@@ -190,6 +191,7 @@ export async function createItem(req, res) {
       ],
     );
 
+    await safeRefreshAiPredictions({ itemIds: [rows[0].id], context: 'createItem' });
     const created = await fetchEnrichedItemById(rows[0].id);
     res.status(201).json(created);
   } catch (error) {
@@ -277,6 +279,7 @@ export async function updateItem(req, res) {
     }
   });
 
+  await safeRefreshAiPredictions({ itemIds: [itemId], context: 'updateItem' });
   const updated = await fetchEnrichedItemById(itemId);
   res.json(updated);
 }
@@ -546,5 +549,8 @@ export async function getItemPriorityReason(req, res) {
     reasonText,
     packagingRelationText,
     recommendationText,
+    modelName: aiRow?.model_name ?? null,
+    confidence: aiRow?.confidence ?? null,
+    predictedAt: aiRow?.created_at ?? null,
   });
 }

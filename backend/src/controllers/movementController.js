@@ -1,4 +1,5 @@
 import { query, withTransaction } from '../config/db.js';
+import { safeRefreshAiPredictions } from '../services/aiPredictionService.js';
 import { ApiError } from '../utils/errors.js';
 import {
   AUTO_PACKAGING_PREFIX,
@@ -246,7 +247,7 @@ export async function createMovement(req, res) {
   }
   const totalPrice = Math.round(totalPriceRaw);
 
-  const createdId = await withTransaction(async (client) => {
+  const { createdId, affectedItemIds } = await withTransaction(async (client) => {
     const itemRes = await client.query(
       'SELECT * FROM items WHERE id = $1 AND is_active = TRUE FOR UPDATE',
       [itemId],
@@ -319,7 +320,10 @@ export async function createMovement(req, res) {
         );
       }
 
-      return parentRes.rows[0].id;
+      return {
+        createdId: parentRes.rows[0].id,
+        affectedItemIds: [item.id, ...packagingPlan.map((pkg) => pkg.packaging_item_id)],
+      };
     }
 
     const nextStock = item.current_stock + quantity;
@@ -336,9 +340,13 @@ export async function createMovement(req, res) {
       [item.id, movementType, quantity, channel, counterparty, unitPrice, totalPrice, notes, nextStock],
     );
 
-    return inserted.rows[0].id;
+    return {
+      createdId: inserted.rows[0].id,
+      affectedItemIds: [item.id],
+    };
   });
 
+  await safeRefreshAiPredictions({ itemIds: affectedItemIds, context: 'createMovement' });
   const created = await fetchEnrichedMovements({ movementId: createdId });
   res.status(201).json(created);
 }
@@ -387,7 +395,7 @@ export async function updateMovement(req, res) {
   }
   const nextTotalPrice = Math.round(totalPriceRaw);
 
-  await withTransaction(async (client) => {
+  const affectedItemIds = await withTransaction(async (client) => {
     const existingRes = await client.query(
       'SELECT * FROM stock_movements WHERE id = $1 FOR UPDATE',
       [movementId],
@@ -547,8 +555,15 @@ export async function updateMovement(req, res) {
         );
       }
     }
+
+    return [
+      item.id,
+      ...children.map((c) => c.item_id),
+      ...packagingPlan.map((pkg) => pkg.packaging_item_id),
+    ];
   });
 
+  await safeRefreshAiPredictions({ itemIds: affectedItemIds, context: 'updateMovement' });
   const updated = await fetchEnrichedMovements({ movementId });
   res.json(updated);
 }
@@ -559,7 +574,7 @@ export async function deleteMovement(req, res) {
     throw new ApiError('ID transaksi tidak valid.', 400);
   }
 
-  await withTransaction(async (client) => {
+  const affectedItemIds = await withTransaction(async (client) => {
     const existingRes = await client.query(
       'SELECT * FROM stock_movements WHERE id = $1 FOR UPDATE',
       [movementId],
@@ -625,7 +640,10 @@ export async function deleteMovement(req, res) {
       ]);
     }
     await client.query('DELETE FROM stock_movements WHERE id = $1', [movementId]);
+
+    return [target.item_id, ...children.map((c) => c.item_id)];
   });
 
+  await safeRefreshAiPredictions({ itemIds: affectedItemIds, context: 'deleteMovement' });
   res.json({ id: movementId, deleted: true });
 }

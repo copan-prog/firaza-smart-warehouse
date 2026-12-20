@@ -1,0 +1,14 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Python & uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Pastikan model produksi ringan (254 KB) ikut ter-track untuk deploy cloud (Render/HF)
+!models/firaza_stock_risk_h3_xgboost.joblib
