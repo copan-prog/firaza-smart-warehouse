@@ -587,7 +587,7 @@ async function callSingleGeminiModel({ model, apiKey, systemText, contents, time
 async function callGeminiApi({ message, history = [], attachments = [], ctx }) {
   const apiKey = env.gemini.apiKey;
   const primaryModel = env.gemini.model;
-  const fallbackModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const fallbackModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
   const candidateModels = Array.from(new Set([primaryModel, ...fallbackModels].filter(Boolean)));
 
   const contents = [];

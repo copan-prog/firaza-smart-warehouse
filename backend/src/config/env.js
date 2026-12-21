@@ -63,7 +63,7 @@ export const env = {
   aiServiceUrl: (process.env.AI_SERVICE_URL ?? '').trim(),
   gemini: {
     apiKey: (process.env.GEMINI_API_KEY ?? '').trim(),
-    model: (process.env.GEMINI_MODEL ?? 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+    model: (process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
   },
   auth: {
     adminEmail: (process.env.AUTH_ADMIN_EMAIL ?? '').trim().toLowerCase(),
