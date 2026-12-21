@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { env, isGeminiConfigured } from '../config/env.js';
 import {
   STOCK_STATUS,
   computeFallbackStatus,
@@ -8,6 +9,8 @@ import {
 const DEFAULT_MIN_ORDER_QTY = 10;
 const MAX_LIST_ITEMS = 6;
 const SPIKE_RATIO_THRESHOLD = 1.2;
+const GEMINI_TIMEOUT_MS = 7500;
+const MAX_GEMINI_HISTORY_TURNS = 6;
 
 function formatIdr(amount) {
   const value = Math.round(Number(amount) || 0);
@@ -449,21 +452,158 @@ async function buildItemDetailReply(ctx, matchedItems, prefix) {
   return `${prefix}Detail stok untuk item yang kamu tanyakan:\n\n${details.join('\n\n')}\n\n${buildSourceTag(ctx)}`;
 }
 
-export async function generateChatReply({ message = '', attachments = [] } = {}) {
-  const cleanMessage = String(message ?? '').trim();
-  const normalized = normalizeText(cleanMessage);
-  const ctx = await loadLiveWarehouseContext();
+function buildLiveContextSnapshot(ctx) {
+  const restockCount = ctx.items.filter((i) => i.status === STOCK_STATUS.RESTOCK_PRIORITY).length;
+  const attentionCount = ctx.items.filter((i) => i.status === STOCK_STATUS.NEED_ATTENTION).length;
+  const safeCount = ctx.items.filter((i) => i.status === STOCK_STATUS.SAFE).length;
+  const bottlenecks = ctx.bottlenecks.filter((b) => b.is_bottleneck);
 
-  const attachmentPrefix =
+  const itemLines = ctx.items.map((item) => {
+    const conf =
+      item.ai?.confidence !== null && item.ai?.confidence !== undefined
+        ? `, confidence=${Math.round(item.ai.confidence * 100)}%`
+        : '';
+    const modelTag = item.ai?.model_name ? `, model=${item.ai.model_name}` : '';
+    const suggestedQty =
+      item.status !== STOCK_STATUS.SAFE ? `, saran_restock=${computeSuggestedOrderQty(item)} ${item.unit}` : '';
+    return (
+      `- ${item.sku} | ${item.name} (${item.category}): stok=${item.current_stock}/${item.min_stock} ${item.unit} ` +
+      `(${Math.round(item.pct_of_min_stock)}% min), out7d=${formatMetricNumber(item.avg_daily_out_7d)}/hari, ` +
+      `out30d=${formatMetricNumber(item.avg_daily_out_30d)}/hari, est_habis=${formatDaysLabel(item.current_stock, item.avg_daily_out_30d, item.days_of_supply)}, ` +
+      `status=${item.status}${conf}${modelTag}${suggestedQty}` +
+      (item.supplier_name ? `, supplier=${item.supplier_name}` : '') +
+      (item.unit_price > 0 ? `, harga=${formatIdr(item.unit_price)}` : '')
+    );
+  });
+
+  const bottleneckLines =
+    bottlenecks.length > 0
+      ? bottlenecks.map(
+          (b) =>
+            `- ${b.finished_name} (${b.finished_sku}): stok barang=${b.finished_stock} ${b.finished_unit}, kapasitas kemasan=${b.packaging_capacity} paket, maks siap kirim=${b.max_packets} paket`,
+        )
+      : ['- Tidak ada bottleneck kemasan aktif.'];
+
+  const channelLines =
+    ctx.channelAgg.length > 0
+      ? ctx.channelAgg
+          .slice(0, 5)
+          .map((c) => `- ${c.channel}: ${c.total_qty} pcs (${c.tx_count} transaksi)`)
+      : ['- Belum ada data penjualan 30 hari terakhir.'];
+
+  const opnameLines =
+    ctx.recentOpnames.length > 0
+      ? ctx.recentOpnames
+          .slice(0, 5)
+          .map(
+            (o) =>
+              `- ${o.item_name} (${o.item_sku}): sistem=${o.system_stock}, fisik=${o.actual_stock}, selisih=${o.difference > 0 ? `+${o.difference}` : o.difference} (${o.reason})`,
+          )
+      : ['- Belum ada catatan stock opname.'];
+
+  return [
+    `RINGKASAN LIVE GUDANG FIRAZA (PostgreSQL Neon + Prediksi ML Terbaru):`,
+    `Total SKU aktif: ${ctx.items.length} | Restock Priority: ${restockCount} | Need Attention: ${attentionCount} | Safe: ${safeCount} | Bottleneck Kemasan: ${bottlenecks.length}`,
+    '',
+    'DAFTAR STOK & PREDIKSI PER SKU:',
+    ...itemLines,
+    '',
+    'BOTTLENECK KEMASAN (v_packaging_bottleneck):',
+    ...bottleneckLines,
+    '',
+    'KANAL PENJUALAN 30 HARI TERAKHIR:',
+    ...channelLines,
+    '',
+    'AUDIT STOCK OPNAME TERBARU:',
+    ...opnameLines,
+  ].join('\n');
+}
+
+function buildGeminiSystemInstruction(ctx) {
+  return [
+    'Kamu adalah Agent Rara, asisten operasional gudang resmi untuk UMKM Firaza (retail hampers dan personalized gifts).',
+    'Aturan wajib:',
+    '1. Jawab HANYA berdasarkan DATA LIVE GUDANG FIRAZA di bawah ini. Jangan pernah mengarang SKU, angka stok, harga, atau nama supplier yang tidak ada di data.',
+    '2. Gunakan bahasa Indonesia yang ramah, ringkas, terstruktur (gunakan poin jika menyebutkan beberapa barang), dan langsung memberi rekomendasi operasional yang konkret.',
+    '3. Jika pertanyaan pengguna berada DI LUAR konteks inventori, gudang, stok, kemasan, supplier, transaksi, atau operasional UMKM Firaza (misalnya politik, resep masakan, pemrograman, gosip, atau tugas umum), TOLAK dengan sopan dalam 1-2 kalimat lalu arahkan kembali ke topik stok gudang Firaza.',
+    '4. Ingatkan singkat bahwa rekomendasi AI bersifat pendukung keputusan (decision support) jika menyarankan pemesanan ulang (PO).',
+    '',
+    buildLiveContextSnapshot(ctx),
+  ].join('\n');
+}
+
+async function callGeminiApi({ message, history = [], attachments = [], ctx }) {
+  const apiKey = env.gemini.apiKey;
+  const model = env.gemini.model;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const contents = [];
+  const cleanHistory = Array.isArray(history) ? history.slice(-MAX_GEMINI_HISTORY_TURNS) : [];
+  for (const turn of cleanHistory) {
+    const text = String(turn?.text ?? '').trim();
+    if (!text) continue;
+    const role = turn?.role === 'assistant' || turn?.role === 'model' ? 'model' : 'user';
+    contents.push({ role, parts: [{ text }] });
+  }
+
+  const attachmentNote =
     Array.isArray(attachments) && attachments.length > 0
-      ? `Catatan: ${attachments.length} lampiran (${attachments.map((a) => `"${a?.name || 'file'}"`).join(', ')}) telah diterima. Analisis isi lampiran belum diaktifkan, jadi jawaban berikut menggunakan data live gudang di database.\n\n`
+      ? `[Pengguna melampirkan ${attachments.length} file: ${attachments.map((a) => a?.name || 'file').join(', ')}. Isi file belum diparsing, jawab berdasarkan data live gudang.]\n`
       : '';
 
+  const userPrompt = `${attachmentNote}${message || 'Tolong berikan ringkasan kondisi stok gudang Firaza saat ini.'}`;
+  contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: buildGeminiSystemInstruction(ctx) }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 700,
+      },
+    }),
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+  });
+
+  const rawText = await response.text();
+  let parsed = null;
+  try {
+    parsed = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (!response.ok) {
+    const errMsg = parsed?.error?.message || rawText || response.statusText;
+    throw new Error(`Gemini HTTP ${response.status}: ${errMsg}`);
+  }
+
+  const parts = parsed?.candidates?.[0]?.content?.parts;
+  const replyText = Array.isArray(parts)
+    ? parts
+        .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+        .join('')
+        .trim()
+    : '';
+
+  if (!replyText) {
+    throw new Error('Gemini mengembalikan respons kosong.');
+  }
+
+  return replyText;
+}
+
+async function buildRuleSqlReply(ctx, normalized, attachments, attachmentPrefix) {
   if (!normalized && attachments.length > 0) {
-    return {
-      reply: buildOverviewReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildOverviewReply(ctx, attachmentPrefix);
   }
 
   const matchedItems = findMentionedItems(normalized, ctx.items);
@@ -471,38 +611,23 @@ export async function generateChatReply({ message = '', attachments = [] } = {})
     matchedItems.length > 0 &&
     !matchesAny(normalized, ['draft', 'pesanan', 'pemasok', 'po ', 'semua', 'daftar'])
   ) {
-    return {
-      reply: await buildItemDetailReply(ctx, matchedItems, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildItemDetailReply(ctx, matchedItems, attachmentPrefix);
   }
 
   if (matchesAny(normalized, ['draft', 'pemasok', 'pesanan', 'supplier', 'pesan ulang', 'order'])) {
-    return {
-      reply: buildSupplierDraftReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildSupplierDraftReply(ctx, attachmentPrefix);
   }
 
   if (matchesAny(normalized, ['restock', 'prioritas', 'habis', 'kritis', 'urgent'])) {
-    return {
-      reply: buildRestockReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildRestockReply(ctx, attachmentPrefix);
   }
 
   if (matchesAny(normalized, ['attention', 'perhatian', 'menipis', 'waspada'])) {
-    return {
-      reply: buildAttentionReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildAttentionReply(ctx, attachmentPrefix);
   }
 
   if (matchesAny(normalized, ['kemasan', 'bottleneck', 'paket', 'rakit'])) {
-    return {
-      reply: await buildBottleneckReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildBottleneckReply(ctx, attachmentPrefix);
   }
 
   if (
@@ -526,21 +651,52 @@ export async function generateChatReply({ message = '', attachments = [] } = {})
       'penjualan',
     ])
   ) {
-    return {
-      reply: buildMovementReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildMovementReply(ctx, attachmentPrefix);
   }
 
   if (matchesAny(normalized, ['opname', 'selisih', 'audit', 'fisik', 'rusak'])) {
-    return {
-      reply: buildOpnameReply(ctx, attachmentPrefix),
-      source: 'fallback_rule_sql',
-    };
+    return buildOpnameReply(ctx, attachmentPrefix);
   }
 
+  return buildOverviewReply(ctx, attachmentPrefix);
+}
+
+export async function generateChatReply({ message = '', attachments = [], history = [] } = {}) {
+  const cleanMessage = String(message ?? '').trim();
+  const normalized = normalizeText(cleanMessage);
+  const ctx = await loadLiveWarehouseContext();
+
+  const attachmentPrefix =
+    Array.isArray(attachments) && attachments.length > 0
+      ? `Catatan: ${attachments.length} lampiran (${attachments.map((a) => `"${a?.name || 'file'}"`).join(', ')}) telah diterima. Analisis isi lampiran belum diaktifkan, jadi jawaban berikut menggunakan data live gudang di database.\n\n`
+      : '';
+
+  if (isGeminiConfigured()) {
+    try {
+      const geminiReply = await callGeminiApi({
+        message: cleanMessage,
+        history,
+        attachments,
+        ctx,
+      });
+      return {
+        reply: geminiReply,
+        source: 'gemini_api',
+        model: env.gemini.model,
+      };
+    } catch (error) {
+      console.warn(`[gemini-chat] Gagal menghubungi Gemini API, fallback ke SQL rule: ${error.message}`);
+      const fallbackReply = await buildRuleSqlReply(ctx, normalized, attachments, attachmentPrefix);
+      return {
+        reply: fallbackReply,
+        source: 'fallback_after_api_error',
+      };
+    }
+  }
+
+  const ruleReply = await buildRuleSqlReply(ctx, normalized, attachments, attachmentPrefix);
   return {
-    reply: buildOverviewReply(ctx, attachmentPrefix),
+    reply: ruleReply,
     source: 'fallback_rule_sql',
   };
 }

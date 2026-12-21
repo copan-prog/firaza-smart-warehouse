@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { env, isGeminiConfigured } from '../config/env.js';
 import { generateChatReply } from '../services/aiChatService.js';
 import {
   checkAiServiceHealth,
@@ -36,6 +37,10 @@ export async function getAiStatus(_req, res) {
 
   res.json({
     aiService: aiHealth,
+    geminiChat: {
+      configured: isGeminiConfigured(),
+      model: env.gemini.model,
+    },
     predictionsLog: {
       totalLogs: stats.total_logs,
       coveredItems: stats.covered_items,
@@ -73,15 +78,17 @@ export async function postAiChat(req, res) {
   const conversationId = payload.conversation_id ?? payload.conversationId ?? null;
   const message = String(payload.message ?? '').trim();
   const attachments = Array.isArray(payload.attachments) ? payload.attachments : [];
+  const history = Array.isArray(payload.history) ? payload.history : [];
 
   if (!message && attachments.length === 0) {
     throw new ApiError('Pesan atau lampiran tidak boleh kosong.', 400);
   }
 
-  const result = await generateChatReply({ message, attachments });
+  const result = await generateChatReply({ message, attachments, history });
   res.json({
     conversation_id: conversationId,
     reply: result.reply,
     source: result.source,
+    ...(result.model ? { model: result.model } : {}),
   });
 }
