@@ -11,20 +11,22 @@ import opnameRoutes from './opnameRoutes.js';
 const router = Router();
 
 router.get('/health', async (_req, res) => {
-  const db = await checkDatabaseHealth();
+  const [db, aiService] = await Promise.all([
+    checkDatabaseHealth(),
+    checkAiServiceHealth(),
+  ]);
   res.json({
     status: 'ok',
     database: db.status,
     ...(db.database ? { databaseName: db.database } : {}),
     ...(db.error ? { databaseError: db.error } : {}),
+    aiService,
     timestamp: new Date().toISOString(),
   });
 });
 
-
 router.use('/auth', authRoutes);
 router.use('/ai', aiRoutes);
-
 router.use('/dashboard', dashboardRoutes);
 router.use('/items', itemRoutes);
 router.use('/movements', movementRoutes);
