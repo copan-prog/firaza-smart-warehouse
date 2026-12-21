@@ -9,7 +9,6 @@ const app = express();
 app.use(
   cors({
     origin: env.corsOrigins.length === 1 && env.corsOrigins[0] === '*' ? true : env.corsOrigins,
-    credentials: true,
   }),
 );
 app.use(express.json());

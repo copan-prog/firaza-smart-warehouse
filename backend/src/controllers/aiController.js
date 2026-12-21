@@ -1,4 +1,5 @@
 import { query } from '../config/db.js';
+import { generateChatReply } from '../services/aiChatService.js';
 import {
   checkAiServiceHealth,
   refreshAiPredictions,
@@ -64,5 +65,23 @@ export async function postRefreshAiPredictions(req, res) {
   res.json({
     message: `Berhasil memperbarui ${result.updatedCount} prediksi risiko stok menggunakan ${result.modelName ?? 'AI Service'}.`,
     ...result,
+  });
+}
+
+export async function postAiChat(req, res) {
+  const payload = req.body ?? {};
+  const conversationId = payload.conversation_id ?? payload.conversationId ?? null;
+  const message = String(payload.message ?? '').trim();
+  const attachments = Array.isArray(payload.attachments) ? payload.attachments : [];
+
+  if (!message && attachments.length === 0) {
+    throw new ApiError('Pesan atau lampiran tidak boleh kosong.', 400);
+  }
+
+  const result = await generateChatReply({ message, attachments });
+  res.json({
+    conversation_id: conversationId,
+    reply: result.reply,
+    source: result.source,
   });
 }
