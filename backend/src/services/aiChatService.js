@@ -453,10 +453,10 @@ async function buildItemDetailReply(ctx, matchedItems, prefix) {
 }
 
 function buildLiveContextSnapshot(ctx) {
-  const restockCount = ctx.items.filter((i) => i.status === STOCK_STATUS.RESTOCK_PRIORITY).length;
-  const attentionCount = ctx.items.filter((i) => i.status === STOCK_STATUS.NEED_ATTENTION).length;
-  const safeCount = ctx.items.filter((i) => i.status === STOCK_STATUS.SAFE).length;
-  const bottlenecks = ctx.bottlenecks.filter((b) => b.is_bottleneck);
+  const restockCount = ctx.restockItems?.length ?? 0;
+  const attentionCount = ctx.attentionItems?.length ?? 0;
+  const safeCount = ctx.safeItems?.length ?? 0;
+  const bottlenecks = Array.isArray(ctx.bottleneckItems) ? ctx.bottleneckItems : [];
 
   const itemLines = ctx.items.map((item) => {
     const conf =
@@ -532,10 +532,63 @@ function buildGeminiSystemInstruction(ctx) {
   ].join('\n');
 }
 
+async function callSingleGeminiModel({ model, apiKey, systemText, contents, timeoutMs }) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: systemText }],
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 700,
+      },
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  const rawText = await response.text();
+  let parsed = null;
+  try {
+    parsed = rawText ? JSON.parse(rawText) : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (!response.ok) {
+    const errMsg = parsed?.error?.message || rawText || response.statusText;
+    const err = new Error(`Gemini (${model}) HTTP ${response.status}: ${errMsg}`);
+    err.httpStatus = response.status;
+    throw err;
+  }
+
+  const parts = parsed?.candidates?.[0]?.content?.parts;
+  const replyText = Array.isArray(parts)
+    ? parts
+        .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+        .join('')
+        .trim()
+    : '';
+
+  if (!replyText) {
+    throw new Error(`Gemini (${model}) mengembalikan respons kosong.`);
+  }
+
+  return { replyText, usedModel: model };
+}
+
 async function callGeminiApi({ message, history = [], attachments = [], ctx }) {
   const apiKey = env.gemini.apiKey;
-  const model = env.gemini.model;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const primaryModel = env.gemini.model;
+  const fallbackModels = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+  const candidateModels = Array.from(new Set([primaryModel, ...fallbackModels].filter(Boolean)));
 
   const contents = [];
   const cleanHistory = Array.isArray(history) ? history.slice(-MAX_GEMINI_HISTORY_TURNS) : [];
@@ -554,51 +607,31 @@ async function callGeminiApi({ message, history = [], attachments = [], ctx }) {
   const userPrompt = `${attachmentNote}${message || 'Tolong berikan ringkasan kondisi stok gudang Firaza saat ini.'}`;
   contents.push({ role: 'user', parts: [{ text: userPrompt }] });
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: buildGeminiSystemInstruction(ctx) }],
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 700,
-      },
-    }),
-    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-  });
+  const systemText = buildGeminiSystemInstruction(ctx);
+  let lastError = null;
 
-  const rawText = await response.text();
-  let parsed = null;
-  try {
-    parsed = rawText ? JSON.parse(rawText) : null;
-  } catch {
-    parsed = null;
+  for (let i = 0; i < candidateModels.length; i += 1) {
+    const model = candidateModels[i];
+    const timeoutMs = i === 0 ? 4500 : 4000;
+    try {
+      return await callSingleGeminiModel({
+        model,
+        apiKey,
+        systemText,
+        contents,
+        timeoutMs,
+      });
+    } catch (error) {
+      lastError = error;
+      const retryable = error?.httpStatus === 404 || error?.httpStatus === 429 || error?.httpStatus === 503 || error?.name === 'TimeoutError';
+      if (!retryable || i === candidateModels.length - 1) {
+        throw error;
+      }
+      console.warn(`[gemini-chat] ${error.message} -> mencoba model cadangan berikutnya...`);
+    }
   }
 
-  if (!response.ok) {
-    const errMsg = parsed?.error?.message || rawText || response.statusText;
-    throw new Error(`Gemini HTTP ${response.status}: ${errMsg}`);
-  }
-
-  const parts = parsed?.candidates?.[0]?.content?.parts;
-  const replyText = Array.isArray(parts)
-    ? parts
-        .map((p) => (typeof p?.text === 'string' ? p.text : ''))
-        .join('')
-        .trim()
-    : '';
-
-  if (!replyText) {
-    throw new Error('Gemini mengembalikan respons kosong.');
-  }
-
-  return replyText;
+  throw lastError || new Error('Semua kandidat model Gemini gagal merespons.');
 }
 
 async function buildRuleSqlReply(ctx, normalized, attachments, attachmentPrefix) {
@@ -673,16 +706,16 @@ export async function generateChatReply({ message = '', attachments = [], histor
 
   if (isGeminiConfigured()) {
     try {
-      const geminiReply = await callGeminiApi({
+      const { replyText, usedModel } = await callGeminiApi({
         message: cleanMessage,
         history,
         attachments,
         ctx,
       });
       return {
-        reply: geminiReply,
+        reply: replyText,
         source: 'gemini_api',
-        model: env.gemini.model,
+        model: usedModel,
       };
     } catch (error) {
       console.warn(`[gemini-chat] Gagal menghubungi Gemini API, fallback ke SQL rule: ${error.message}`);
