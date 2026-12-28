@@ -57,7 +57,7 @@ export default function StockReportChart({
 
   return (
     <section className="rounded-xl border border-[#E2E9E6] bg-white p-5 sm:p-6">
-      <div className="relative z-30 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="relative z-20 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="text-[18px] leading-tight font-semibold text-[#182A2A] sm:text-[20px]">
             Report Stock
@@ -115,7 +115,7 @@ export default function StockReportChart({
             {hoveredTooltip ? (
               <div
                 style={{ left: `${hoveredTooltip.x}px` }}
-                className="pointer-events-none absolute top-0 z-30 -translate-x-1/2 rounded-md border border-[#E2E9E6] bg-[#182A2A] px-2.5 py-1.5 text-[11px] leading-snug whitespace-nowrap text-white shadow-md"
+                className="pointer-events-none absolute top-0 z-[15] -translate-x-1/2 rounded-md border border-[#E2E9E6] bg-[#182A2A] px-2.5 py-1.5 text-[11px] leading-snug whitespace-nowrap text-white shadow-md"
               >
                 <p className="font-semibold text-[#E8F5EF]">
                   {hoveredTooltip.label} {yearValue}

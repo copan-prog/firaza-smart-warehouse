@@ -15,8 +15,13 @@ import {
   createMovement,
   deleteMovement,
   getMovements,
+  getMovementsForExport,
   updateMovement,
 } from '../../services/stockService';
+import {
+  buildDownloadDateSlug,
+  exportExcelReport,
+} from '../../utils/excelExport';
 import {
   formatCurrency,
   formatDateLong,
@@ -30,6 +35,21 @@ const ITEMS_PER_PAGE = 10;
 const ALL_TYPES = 'ALL';
 const ALL_MONTHS = 'ALL';
 const MIN_FILTER_YEAR = 2020;
+const EXPORT_REPORT_TITLE = 'Data Transaksi Stok - Firaza';
+const EXPORT_SHEET_NAME = 'Transaksi Stok';
+const EXPORT_EXCEL_HEADERS = [
+  'No',
+  'Tanggal',
+  'Jenis',
+  'SKU',
+  'Nama Barang',
+  'Jumlah',
+  'Stock Akhir',
+  'Sumber',
+  'Harga Satuan',
+  'Harga Total',
+  'Catatan',
+];
 
 const TYPE_FILTER_OPTIONS = [
   { value: ALL_TYPES, label: 'Semua jenis' },
@@ -78,6 +98,7 @@ export default function StockTransactionPage() {
   const [editingMovement, setEditingMovement] = useState(null);
   const [deletingMovement, setDeletingMovement] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [createdSuccessMovement, setCreatedSuccessMovement] = useState(null);
 
   const reloadData = useCallback(async () => {
@@ -249,6 +270,62 @@ export default function StockTransactionPage() {
     setDeletingMovement(movement);
   };
 
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      const exportMovements = await getMovementsForExport({
+        month: monthFilter,
+        year: yearFilter,
+      });
+
+      const rows = exportMovements.map((movement, index) => {
+        const { date, time } = formatMovementDateTimeParts(movement.created_at);
+        const numericUnitPrice = Number(movement.unit_price);
+        const unitPriceCell =
+          Number.isFinite(numericUnitPrice) && numericUnitPrice > 0 ? numericUnitPrice : '-';
+        const totalPriceCell = Number(movement.total_price) || 0;
+        return [
+          index + 1,
+          `${date} ${time}`,
+          movement.movement_type,
+          movement.item_sku || '-',
+          movement.item_name,
+          Number(movement.quantity) || 0,
+          Number(movement.resulting_stock) || 0,
+          movement.channel || '-',
+          unitPriceCell,
+          totalPriceCell,
+          movement.notes || '-',
+        ];
+      });
+
+      const filename = `transaksi-stok-firaza-${buildDownloadDateSlug()}.xlsx`;
+      await exportExcelReport({
+        filename,
+        sheetName: EXPORT_SHEET_NAME,
+        title: EXPORT_REPORT_TITLE,
+        headers: EXPORT_EXCEL_HEADERS,
+        rows,
+      });
+
+      if (rows.length === 0) {
+        showToast(
+          'Tidak ada data transaksi stok pada periode yang dipilih.',
+          'info',
+        );
+      } else {
+        showToast(
+          `Berhasil mengekspor ${rows.length} data transaksi stok.`,
+          'success',
+        );
+      }
+    } catch (error) {
+      showToast(error.message || 'Gagal mengekspor data transaksi stok.', 'error');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (!deletingMovement) return;
     setIsDeleting(true);
@@ -278,10 +355,10 @@ export default function StockTransactionPage() {
         <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center">
           <button
             type="button"
-            disabled
-            title="Fitur ekspor tersedia pada tahap M3"
+            onClick={handleExportExcel}
+            disabled={isLoading || isExporting}
             aria-label="Ekspor data transaksi ke Excel"
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-[#237546] bg-[#21884D] px-5 text-[13px] font-medium text-white disabled:cursor-not-allowed sm:text-sm sm:w-auto sm:w-[120px]"
+            className="inline-flex h-10 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#237546] bg-[#21884D] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[#1A6F3E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4638] disabled:cursor-not-allowed disabled:opacity-60 sm:w-[120px] sm:text-sm"
           >
             <Download strokeWidth={2.5} className="h-3.5 w-3.5 sm:h-4 sm:w-4"/>
             <span>Excel</span>

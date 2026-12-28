@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import logoBoxIcon from '../../assets/icons/logo-box.svg';
 import navDashboardActiveIcon from '../../assets/icons/nav-dashboard-active.svg';
 import navDashboardIcon from '../../assets/icons/nav-dashboard.svg';
@@ -9,7 +9,7 @@ import navOpnameActiveIcon from '../../assets/icons/nav-opname-active.svg';
 import navOpnameIcon from '../../assets/icons/nav-opname.svg';
 import navTransactionsActiveIcon from '../../assets/icons/nav-transactions-active.svg';
 import navTransactionsIcon from '../../assets/icons/nav-transactions.svg';
-import { useToast } from '../../hooks/useToast';
+import { useAuth } from '../../hooks/useAuth';
 
 const NAV_ITEMS = [
   {
@@ -51,10 +51,13 @@ const NAV_ITEMS = [
 ];
 
 export default function Sidebar({ isOpen, isDesktopOpen = true, onClose }) {
-  const { showToast } = useToast();
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
-  const handleLogoutClick = () => {
-    showToast('Halaman Login & sesi autentikasi akan diaktifkan pada tahap M3.', 'info');
+  const handleLogoutClick = async () => {
+    await logout();
+    onClose?.();
+    navigate('/login', { replace: true });
   };
 
   return (

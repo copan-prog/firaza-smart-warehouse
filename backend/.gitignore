@@ -1,5 +1,6 @@
 .env
 .env.local
 .env.*.local
+.auth-state.json
 node_modules/
 npm-debug.log*

@@ -1,6 +1,12 @@
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const REQUEST_TIMEOUT_MS = 10000;
 
+let authTokenProvider = null;
+
+export function setAuthTokenProvider(providerFn) {
+  authTokenProvider = typeof providerFn === 'function' ? providerFn : null;
+}
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message);
@@ -12,15 +18,18 @@ export class ApiError extends Error {
 export async function apiRequest(endpoint, options = {}) {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const accessToken = authTokenProvider ? authTokenProvider() : null;
 
   try {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
+      credentials: 'include',
       signal: controller.signal,
       ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...options.headers,
+      },
     });
 
     const isJson = response.headers.get('content-type')?.includes('application/json');

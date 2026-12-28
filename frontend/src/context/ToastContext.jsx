@@ -39,7 +39,7 @@ export function ToastProvider({ children }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed right-4 bottom-10 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col items-end gap-2 sm:right-6 lg:bottom-5"
+        className="pointer-events-none fixed right-4 bottom-10 z-[60] flex w-[calc(100%-2rem)] max-w-sm flex-col items-end gap-2 sm:right-6 lg:right-auto lg:bottom-5 lg:left-1/2 lg:-translate-x-1/2 lg:items-center"
       >
         {toasts.map((toast) => {
           const IconComponent = TOAST_ICONS[toast.variant] ?? Info;
