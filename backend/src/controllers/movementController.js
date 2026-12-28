@@ -355,6 +355,7 @@ async function findMatchingAutoChildren(client, parentRow, parentItemName) {
   if (parentRow.movement_type !== MOVEMENT_TYPES.STOCK_OUT) {
     return [];
   }
+  // pg parses TIMESTAMPTZ to JS Date (millisecond precision), dropping PostgreSQL microseconds
   const { rows } = await client.query(
     `
     SELECT *
@@ -362,7 +363,7 @@ async function findMatchingAutoChildren(client, parentRow, parentItemName) {
     WHERE movement_type = 'Stock-Out'
       AND channel = $1
       AND notes = $2
-      AND created_at = $3
+      AND created_at BETWEEN ($3::timestamptz - INTERVAL '5 milliseconds') AND ($3::timestamptz + INTERVAL '5 milliseconds')
       AND id <> $4
     ORDER BY id ASC
     FOR UPDATE

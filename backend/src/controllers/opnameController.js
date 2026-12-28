@@ -102,13 +102,11 @@ export async function createOpname(req, res) {
   }
 
   const actualStock = Number(payload.actual_stock);
-  const reason = String(payload.reason ?? '').trim();
+  // schema.sql enforces chk_so_reason_nonempty (btrim(reason) <> ''), so default empty notes to '-'
+  const reason = String(payload.reason ?? '').trim() || '-';
 
   if (!isNonNegativePgInt(actualStock)) {
     throw new ApiError('Stok fisik tidak boleh bernilai negatif.', 400);
-  }
-  if (!reason) {
-    throw new ApiError('Alasan penyesuaian stock opname wajib diisi.', 400);
   }
 
   const createdId = await withTransaction(async (client) => {
@@ -157,13 +155,11 @@ export async function updateOpname(req, res) {
   }
 
   const actualStock = Number(payload.actual_stock);
-  const reason = String(payload.reason ?? '').trim();
+  // schema.sql enforces chk_so_reason_nonempty (btrim(reason) <> ''), so default empty notes to '-'
+  const reason = String(payload.reason ?? '').trim() || '-';
 
   if (!isNonNegativePgInt(actualStock)) {
     throw new ApiError('Stok fisik tidak boleh bernilai negatif.', 400);
-  }
-  if (!reason) {
-    throw new ApiError('Alasan penyesuaian stock opname wajib diisi.', 400);
   }
 
   const affectedItemId = await withTransaction(async (client) => {
