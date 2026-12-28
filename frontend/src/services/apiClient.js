@@ -15,9 +15,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(endpoint, options = {}) {
+export async function apiRequest(endpoint, { timeoutMs = REQUEST_TIMEOUT_MS, ...options } = {}) {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
   const accessToken = authTokenProvider ? authTokenProvider() : null;
 
   try {

@@ -5,7 +5,7 @@ import { STOCK_STATUS } from '../utils/statusMapper';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const CHAT_STORAGE_KEY = 'firaza_agent_rara_conversations_v1';
-const CHAT_TIMEOUT_MS = 10000;
+const CHAT_TIMEOUT_MS = 18000;
 const MOCK_RESPONSE_DELAY_MS = 650;
 const MAX_STORED_CONVERSATIONS = 30;
 const MAX_PROMPT_TITLE_LENGTH = 42;
@@ -34,7 +34,7 @@ export const MAX_ATTACHMENT_COUNT = 3;
 export const MAX_TOTAL_ATTACHMENT_SIZE_BYTES = 10 * BYTES_PER_MB;
 
 export const CHAT_FALLBACK_MESSAGE =
-  'Maaf, layanan Agent Rara sedang sibuk atau melewati batas waktu (10 detik). Silakan periksa ringkasan stok di Dashboard atau coba kirim ulang pertanyaan Anda.';
+  'Maaf, layanan Agent Rara sedang sibuk atau melewati batas waktu (18 detik). Silakan periksa ringkasan stok di Dashboard atau coba kirim ulang pertanyaan Anda.';
 
 const INITIAL_CONVERSATIONS = [
   {
@@ -451,6 +451,7 @@ export async function sendChatPrompt({ conversationId, message, attachments = []
   try {
     const response = await apiRequest('/ai/chat', {
       method: 'POST',
+      timeoutMs: CHAT_TIMEOUT_MS,
       body: JSON.stringify(formPayload),
     });
 
