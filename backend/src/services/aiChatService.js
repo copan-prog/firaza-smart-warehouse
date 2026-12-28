@@ -829,7 +829,7 @@ function buildGeminiSystemInstruction(ctx) {
     '2. Gunakan bahasa Indonesia yang ramah, ringkas, terstruktur (gunakan poin/daftar rapi), dan langsung memberikan interpretasi serta rekomendasi operasional konkret.',
     '3. Jika pengguna meminta simulasi produksi gabungan beberapa produk, hitung kebutuhan kemasan gabungan berdasarkan PETA RESEP KEMASAN di bawah ini.',
     '4. Jika pertanyaan pengguna berada DI LUAR konteks inventori, gudang, stok, kemasan, supplier, transaksi, atau operasional UMKM Firaza (misalnya politik, resep masakan, pemrograman, gosip, atau tugas umum), TOLAK dengan sopan dalam 1-2 kalimat lalu arahkan kembali ke topik stok gudang Firaza.',
-    '5. Ingatkan singkat bahwa rekomendasi AI bersifat pendukung keputusan (decision support) jika menyarankan pemesanan ulang (PO).',
+    '5. Jangan menyertakan disclaimer atau catatan pendukung keputusan di akhir jawaban.',
     '',
     buildLiveContextSnapshot(ctx),
   ].join('\n');
