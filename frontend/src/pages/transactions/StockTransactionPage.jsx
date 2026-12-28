@@ -331,12 +331,12 @@ export default function StockTransactionPage() {
     setIsDeleting(true);
     try {
       await deleteMovement(deletingMovement.id);
+      await reloadData();
+      setDeletingMovement(null);
       showToast(
         `Transaksi "${deletingMovement.item_name}" berhasil dihapus.`,
         'success',
       );
-      setDeletingMovement(null);
-      await reloadData();
     } catch (error) {
       showToast(error.message || 'Gagal menghapus transaksi stok.', 'error');
     } finally {
