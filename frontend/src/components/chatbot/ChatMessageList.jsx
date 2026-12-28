@@ -3,6 +3,7 @@ import { Check, Copy, Pencil, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useToast } from '../../hooks/useToast';
 import { downloadAttachment, getAttachmentBadgeStyle, getMessageAttachments } from '../../services/aiService';
 import { getAttachmentIcon } from './attachmentUi';
+import ChatMarkdown from './ChatMarkdown';
 
 const COMPACT_EDIT_MAX_HEIGHT_PX = 96;
 const FULL_EDIT_MAX_HEIGHT_PX = 140;
@@ -230,9 +231,11 @@ export default function ChatMessageList({
 
         return (
           <div key={msg.id} className="flex flex-col items-start gap-1.5 pr-1">
-            <p className={`whitespace-pre-wrap break-words text-[#162b23] ${textSizeClass}`}>
-              {msg.text}
-            </p>
+            <ChatMarkdown
+              content={msg.text}
+              compact={compact}
+              className={textSizeClass}
+            />
             <div className="flex items-center gap-1.5 text-[#51645a]">
               <button
                 type="button"
