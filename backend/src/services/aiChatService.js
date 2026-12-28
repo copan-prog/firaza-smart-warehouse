@@ -45,115 +45,285 @@ function computeSuggestedOrderQty(item) {
 }
 
 async function loadLiveWarehouseContext() {
-  const [featuresRes, bottleneckRes, latestAiRes, movementAggRes, channelAggRes, recentOutRes, opnameRes] =
-    await Promise.all([
-      query(`
+  const [
+    featuresRes,
+    bottleneckRes,
+    latestAiRes,
+    movementAggRes,
+    channelAggRes,
+    recentOutRes,
+    opnameRes,
+    skuStatsRes,
+    packagingMapRes,
+    monthlyTrendRes,
+    calendarPatternRes,
+    opnameStatsRes,
+    outlierOutRes,
+  ] = await Promise.all([
+    query(`
+      SELECT
+        f.item_id,
+        f.sku,
+        f.name,
+        f.category,
+        f.unit,
+        f.current_stock,
+        f.min_stock,
+        f.pct_of_min_stock,
+        f.avg_daily_out_7d,
+        f.avg_daily_out_30d,
+        f.days_of_supply,
+        f.is_packaging,
+        i.supplier_name,
+        i.unit_price
+      FROM v_item_features_live f
+      JOIN items i ON i.id = f.item_id
+      ORDER BY f.item_id ASC
+    `),
+    query(`
+      SELECT
+        b.finished_item_id,
+        b.finished_sku,
+        b.finished_name,
+        b.finished_stock,
+        b.finished_unit,
+        b.packaging_capacity,
+        b.max_packets,
+        b.is_bottleneck
+      FROM v_packaging_bottleneck b
+      ORDER BY b.is_bottleneck DESC, b.packaging_capacity ASC, b.finished_item_id ASC
+    `),
+    query(`
+      SELECT DISTINCT ON (item_id)
+        item_id,
+        predicted_status,
+        model_name,
+        confidence,
+        reason_text,
+        recommendation_text,
+        created_at
+      FROM ai_predictions_log
+      ORDER BY item_id, created_at DESC, id DESC
+    `),
+    query(`
+      SELECT
+        movement_type,
+        COUNT(*)::INTEGER AS tx_count,
+        COALESCE(SUM(quantity), 0)::INTEGER AS total_qty,
+        COALESCE(SUM(total_price), 0)::BIGINT AS total_value,
+        ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_qty,
+        ROUND(COALESCE(AVG(total_price), 0)::NUMERIC, 0)::BIGINT AS avg_value
+      FROM stock_movements
+      WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::DATE >=
+            ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE - 29)
+      GROUP BY movement_type
+    `),
+    query(`
+      SELECT
+        channel,
+        COUNT(*)::INTEGER AS tx_count,
+        COALESCE(SUM(quantity), 0)::INTEGER AS total_qty,
+        ROUND(COALESCE(AVG(quantity), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_qty,
+        COALESCE(MAX(quantity), 0)::INTEGER AS max_qty,
+        COALESCE(SUM(total_price), 0)::BIGINT AS total_value
+      FROM stock_movements
+      WHERE movement_type = 'Stock-Out'
+        AND (created_at AT TIME ZONE 'Asia/Jakarta')::DATE >=
+            ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE - 29)
+      GROUP BY channel
+      ORDER BY total_qty DESC
+      LIMIT 5
+    `),
+    query(`
+      SELECT
+        m.movement_type,
+        m.quantity,
+        m.channel,
+        m.created_at,
+        i.name AS item_name,
+        i.sku AS item_sku,
+        i.unit AS item_unit
+      FROM stock_movements m
+      JOIN items i ON i.id = m.item_id
+      WHERE m.movement_type = 'Stock-Out'
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT 5
+    `),
+    query(`
+      SELECT
+        o.system_stock,
+        o.actual_stock,
+        o.difference,
+        o.reason,
+        o.audited_at,
+        i.name AS item_name,
+        i.sku AS item_sku,
+        i.unit AS item_unit
+      FROM stock_opname o
+      JOIN items i ON i.id = o.item_id
+      ORDER BY o.audited_at DESC, o.id DESC
+      LIMIT 5
+    `),
+    // No. 1 & 2: Akumulasi total (SUM) + statistik dasar (COUNT, AVG, MEDIAN, MIN, MAX, STDDEV) per SKU
+    query(`
+      WITH now_wib AS (
         SELECT
-          f.item_id,
-          f.sku,
-          f.name,
-          f.category,
-          f.unit,
-          f.current_stock,
-          f.min_stock,
-          f.pct_of_min_stock,
-          f.avg_daily_out_7d,
-          f.avg_daily_out_30d,
-          f.days_of_supply,
-          f.is_packaging,
-          i.supplier_name,
-          i.unit_price
-        FROM v_item_features_live f
-        JOIN items i ON i.id = f.item_id
-        ORDER BY f.item_id ASC
-      `),
-      query(`
+          (NOW() AT TIME ZONE 'Asia/Jakarta')::DATE AS today_wib,
+          DATE_TRUNC('month', NOW() AT TIME ZONE 'Asia/Jakarta')::DATE AS month_start_wib
+      )
+      SELECT
+        m.item_id,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-Out'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 6 FROM now_wib)
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_out_7d,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-Out'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_out_30d,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-Out'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT month_start_wib FROM now_wib)
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_out_this_month,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-Out'
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_out_all,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-In'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_in_30d,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-In'
+          THEN m.quantity ELSE 0 END), 0)::INTEGER AS total_in_all,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-Out'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+          THEN m.total_price ELSE 0 END), 0)::BIGINT AS total_out_value_30d,
+        COALESCE(SUM(CASE WHEN m.movement_type = 'Stock-In'
+          AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+          THEN m.total_price ELSE 0 END), 0)::BIGINT AS total_in_value_30d,
+        COUNT(*) FILTER (WHERE m.movement_type = 'Stock-Out')::INTEGER AS out_tx_count_all,
+        COUNT(*) FILTER (
+          WHERE m.movement_type = 'Stock-Out'
+            AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+        )::INTEGER AS out_tx_count_30d,
+        COUNT(DISTINCT (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE) FILTER (
+          WHERE m.movement_type = 'Stock-Out'
+            AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= (SELECT today_wib - 29 FROM now_wib)
+        )::INTEGER AS active_out_days_30d,
+        ROUND(COALESCE(AVG(m.quantity) FILTER (WHERE m.movement_type = 'Stock-Out'), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_out_qty_per_tx,
+        ROUND(COALESCE(
+          PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY m.quantity) FILTER (WHERE m.movement_type = 'Stock-Out'),
+          0
+        )::NUMERIC, 2)::DOUBLE PRECISION AS median_out_qty_per_tx,
+        COALESCE(MIN(m.quantity) FILTER (WHERE m.movement_type = 'Stock-Out'), 0)::INTEGER AS min_out_qty,
+        COALESCE(MAX(m.quantity) FILTER (WHERE m.movement_type = 'Stock-Out'), 0)::INTEGER AS max_out_qty,
+        ROUND(COALESCE(STDDEV_SAMP(m.quantity) FILTER (WHERE m.movement_type = 'Stock-Out'), 0)::NUMERIC, 2)::DOUBLE PRECISION AS stddev_out_qty,
+        ROUND(COALESCE(AVG(m.total_price) FILTER (WHERE m.movement_type = 'Stock-Out' AND m.total_price > 0), 0)::NUMERIC, 0)::BIGINT AS avg_order_value
+      FROM stock_movements m
+      GROUP BY m.item_id
+    `),
+    // No. 3: Peta resep kemasan lengkap (product_packaging_map)
+    query(`
+      SELECT
+        f.id AS finished_item_id,
+        f.sku AS finished_sku,
+        f.name AS finished_name,
+        f.current_stock AS finished_stock,
+        f.unit AS finished_unit,
+        p.sku AS packaging_sku,
+        p.name AS packaging_name,
+        p.current_stock AS packaging_stock,
+        p.unit AS packaging_unit,
+        p.unit_price AS packaging_unit_price,
+        m.qty_per_unit
+      FROM product_packaging_map m
+      JOIN items f ON f.id = m.finished_item_id AND f.is_active = TRUE
+      JOIN items p ON p.id = m.packaging_item_id AND p.is_active = TRUE
+      ORDER BY f.sku ASC, p.sku ASC
+    `),
+    // No. 4a: Tren bulanan 6 bulan terakhir
+    query(`
+      SELECT
+        TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE 'Asia/Jakarta'), 'YYYY-MM') AS month_key,
+        COUNT(*) FILTER (WHERE movement_type = 'Stock-Out')::INTEGER AS out_tx_count,
+        COALESCE(SUM(CASE WHEN movement_type = 'Stock-Out' THEN quantity ELSE 0 END), 0)::INTEGER AS out_qty,
+        COALESCE(SUM(CASE WHEN movement_type = 'Stock-In' THEN quantity ELSE 0 END), 0)::INTEGER AS in_qty,
+        COALESCE(SUM(CASE WHEN movement_type = 'Stock-Out' THEN total_price ELSE 0 END), 0)::BIGINT AS out_value,
+        COALESCE(SUM(CASE WHEN movement_type = 'Stock-In' THEN total_price ELSE 0 END), 0)::BIGINT AS in_value
+      FROM stock_movements
+      GROUP BY month_key
+      ORDER BY month_key DESC
+      LIMIT 6
+    `),
+    // No. 4b: Statistik pola kalender (weekday vs weekend & periode gajian tgl 25-27)
+    query(`
+      WITH daily_out AS (
         SELECT
-          b.finished_item_id,
-          b.finished_sku,
-          b.finished_name,
-          b.finished_stock,
-          b.finished_unit,
-          b.packaging_capacity,
-          b.max_packets,
-          b.is_bottleneck
-        FROM v_packaging_bottleneck b
-        ORDER BY b.is_bottleneck DESC, b.packaging_capacity ASC, b.finished_item_id ASC
-      `),
-      query(`
-        SELECT DISTINCT ON (item_id)
-          item_id,
-          predicted_status,
-          model_name,
-          confidence,
-          reason_text,
-          recommendation_text,
-          created_at
-        FROM ai_predictions_log
-        ORDER BY item_id, created_at DESC, id DESC
-      `),
-      query(`
-        SELECT
-          movement_type,
-          COUNT(*)::INTEGER AS tx_count,
-          COALESCE(SUM(quantity), 0)::INTEGER AS total_qty
-        FROM stock_movements
-        WHERE (created_at AT TIME ZONE 'Asia/Jakarta')::DATE >=
-              ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE - 29)
-        GROUP BY movement_type
-      `),
-      query(`
-        SELECT
-          channel,
-          COALESCE(SUM(quantity), 0)::INTEGER AS total_qty
+          (created_at AT TIME ZONE 'Asia/Jakarta')::DATE AS dt,
+          SUM(quantity)::INTEGER AS day_out_qty
         FROM stock_movements
         WHERE movement_type = 'Stock-Out'
-          AND (created_at AT TIME ZONE 'Asia/Jakarta')::DATE >=
-              ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE - 29)
-        GROUP BY channel
-        ORDER BY total_qty DESC
-        LIMIT 5
-      `),
-      query(`
+        GROUP BY dt
+      )
+      SELECT
+        ROUND(COALESCE(AVG(day_out_qty) FILTER (WHERE EXTRACT(ISODOW FROM dt) IN (6, 7)), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_weekend_daily_out,
+        ROUND(COALESCE(AVG(day_out_qty) FILTER (WHERE EXTRACT(ISODOW FROM dt) NOT IN (6, 7)), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_weekday_daily_out,
+        ROUND(COALESCE(AVG(day_out_qty) FILTER (WHERE EXTRACT(DAY FROM dt) BETWEEN 25 AND 27), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_payday_daily_out,
+        ROUND(COALESCE(AVG(day_out_qty) FILTER (WHERE EXTRACT(DAY FROM dt) NOT BETWEEN 25 AND 27), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_non_payday_daily_out
+      FROM daily_out
+    `),
+    // No. 6: Rekap & statistik selisih/kerugian stock opname
+    query(`
+      SELECT
+        COUNT(*)::INTEGER AS audit_count,
+        COALESCE(SUM(o.difference), 0)::INTEGER AS net_diff,
+        ROUND(COALESCE(AVG(o.difference), 0)::NUMERIC, 2)::DOUBLE PRECISION AS avg_diff,
+        COALESCE(MIN(o.difference), 0)::INTEGER AS min_diff,
+        COALESCE(MAX(o.difference), 0)::INTEGER AS max_diff,
+        COALESCE(SUM(CASE WHEN o.difference < 0 THEN ABS(o.difference) ELSE 0 END), 0)::INTEGER AS total_deficit_qty,
+        COALESCE(SUM(CASE WHEN o.difference > 0 THEN o.difference ELSE 0 END), 0)::INTEGER AS total_surplus_qty,
+        COALESCE(SUM(CASE WHEN o.difference < 0 THEN ABS(o.difference) * i.unit_price ELSE 0 END), 0)::BIGINT AS total_loss_value
+      FROM stock_opname o
+      JOIN items i ON i.id = o.item_id
+    `),
+    // No. 7: Deteksi anomali / outlier transaksi Stock-Out (di atas AVG + 2*STDDEV per SKU, 60 hari terakhir)
+    query(`
+      WITH sku_dist AS (
         SELECT
-          m.movement_type,
-          m.quantity,
-          m.channel,
-          m.created_at,
-          i.name AS item_name,
-          i.sku AS item_sku,
-          i.unit AS item_unit
-        FROM stock_movements m
-        JOIN items i ON i.id = m.item_id
-        WHERE m.movement_type = 'Stock-Out'
-        ORDER BY m.created_at DESC, m.id DESC
-        LIMIT 5
-      `),
-      query(`
-        SELECT
-          o.system_stock,
-          o.actual_stock,
-          o.difference,
-          o.reason,
-          o.audited_at,
-          i.name AS item_name,
-          i.sku AS item_sku,
-          i.unit AS item_unit
-        FROM stock_opname o
-        JOIN items i ON i.id = o.item_id
-        ORDER BY o.audited_at DESC, o.id DESC
-        LIMIT 5
-      `),
-    ]);
+          item_id,
+          AVG(quantity)::DOUBLE PRECISION AS mean_qty,
+          COALESCE(STDDEV_SAMP(quantity), 0)::DOUBLE PRECISION AS sd_qty
+        FROM stock_movements
+        WHERE movement_type = 'Stock-Out'
+        GROUP BY item_id
+      )
+      SELECT
+        (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE::TEXT AS tx_date,
+        i.sku,
+        i.name,
+        m.quantity,
+        i.unit,
+        m.channel,
+        ROUND(d.mean_qty::NUMERIC, 1)::DOUBLE PRECISION AS sku_avg_qty,
+        ROUND((d.mean_qty + 2 * d.sd_qty)::NUMERIC, 1)::DOUBLE PRECISION AS threshold_qty
+      FROM stock_movements m
+      JOIN items i ON i.id = m.item_id
+      JOIN sku_dist d ON d.item_id = m.item_id
+      WHERE m.movement_type = 'Stock-Out'
+        AND (m.created_at AT TIME ZONE 'Asia/Jakarta')::DATE >= ((NOW() AT TIME ZONE 'Asia/Jakarta')::DATE - 59)
+        AND d.sd_qty > 0
+        AND m.quantity > (d.mean_qty + 2 * d.sd_qty)
+      ORDER BY m.created_at DESC, m.quantity DESC
+      LIMIT 6
+    `),
+  ]);
 
   const aiByItemId = new Map(latestAiRes.rows.map((row) => [row.item_id, row]));
+  const statsByItemId = new Map(skuStatsRes.rows.map((row) => [row.item_id, row]));
 
   const items = featuresRes.rows.map((row) => {
     const ai = aiByItemId.get(row.item_id) ?? null;
+    const st = statsByItemId.get(row.item_id) ?? {};
     const status = ai?.predicted_status || computeFallbackStatus(row.current_stock, row.min_stock);
     const avg7 = Number(row.avg_daily_out_7d) || 0;
     const avg30 = Number(row.avg_daily_out_30d) || 0;
     const spikeRatio = avg30 > 0 ? avg7 / avg30 : 0;
+    const currentStock = Number(row.current_stock) || 0;
+    const unitPrice = Number(row.unit_price) || 0;
 
     return {
       id: row.item_id,
@@ -161,7 +331,7 @@ async function loadLiveWarehouseContext() {
       name: row.name,
       category: row.category,
       unit: row.unit,
-      current_stock: Number(row.current_stock) || 0,
+      current_stock: currentStock,
       min_stock: Number(row.min_stock) || 0,
       pct_of_min_stock: Number(row.pct_of_min_stock) || 0,
       avg_daily_out_7d: avg7,
@@ -169,10 +339,32 @@ async function loadLiveWarehouseContext() {
       days_of_supply: Number(row.days_of_supply) || 0,
       is_packaging: Number(row.is_packaging) === 1,
       supplier_name: row.supplier_name || '',
-      unit_price: Number(row.unit_price) || 0,
+      unit_price: unitPrice,
+      stock_value: currentStock * unitPrice,
       status,
       spike_ratio: spikeRatio,
       ai,
+      totals: {
+        out_7d: Number(st.total_out_7d) || 0,
+        out_30d: Number(st.total_out_30d) || 0,
+        out_this_month: Number(st.total_out_this_month) || 0,
+        out_all: Number(st.total_out_all) || 0,
+        in_30d: Number(st.total_in_30d) || 0,
+        in_all: Number(st.total_in_all) || 0,
+        out_value_30d: Number(st.total_out_value_30d) || 0,
+        in_value_30d: Number(st.total_in_value_30d) || 0,
+      },
+      stats: {
+        out_tx_count_all: Number(st.out_tx_count_all) || 0,
+        out_tx_count_30d: Number(st.out_tx_count_30d) || 0,
+        active_out_days_30d: Number(st.active_out_days_30d) || 0,
+        avg_out_qty_per_tx: Number(st.avg_out_qty_per_tx) || 0,
+        median_out_qty_per_tx: Number(st.median_out_qty_per_tx) || 0,
+        min_out_qty: Number(st.min_out_qty) || 0,
+        max_out_qty: Number(st.max_out_qty) || 0,
+        stddev_out_qty: Number(st.stddev_out_qty) || 0,
+        avg_order_value: Number(st.avg_order_value) || 0,
+      },
     };
   });
 
@@ -194,10 +386,15 @@ async function loadLiveWarehouseContext() {
     safeItems,
     packagingSummary: bottleneckRes.rows,
     bottleneckItems,
+    packagingMap: packagingMapRes.rows,
     movementAgg: movementAggRes.rows,
     channelAgg: channelAggRes.rows,
+    monthlyTrend: monthlyTrendRes.rows,
+    calendarPattern: calendarPatternRes.rows[0] ?? null,
     recentOut: recentOutRes.rows,
     recentOpnames: opnameRes.rows,
+    opnameStats: opnameStatsRes.rows[0] ?? null,
+    outlierOuts: outlierOutRes.rows,
     latestModelName,
   };
 }
@@ -458,7 +655,10 @@ function buildLiveContextSnapshot(ctx) {
   const safeCount = ctx.safeItems?.length ?? 0;
   const bottlenecks = Array.isArray(ctx.bottleneckItems) ? ctx.bottleneckItems : [];
 
+  // No. 1 & 2: Stok, prediksi, akumulasi total (SUM), dan statistik dasar per SKU
   const itemLines = ctx.items.map((item) => {
+    const t = item.totals ?? {};
+    const s = item.stats ?? {};
     const conf =
       item.ai?.confidence !== null && item.ai?.confidence !== undefined
         ? `, confidence=${Math.round(item.ai.confidence * 100)}%`
@@ -468,13 +668,32 @@ function buildLiveContextSnapshot(ctx) {
       item.status !== STOCK_STATUS.SAFE ? `, saran_restock=${computeSuggestedOrderQty(item)} ${item.unit}` : '';
     return (
       `- ${item.sku} | ${item.name} (${item.category}): stok=${item.current_stock}/${item.min_stock} ${item.unit} ` +
-      `(${Math.round(item.pct_of_min_stock)}% min), out7d=${formatMetricNumber(item.avg_daily_out_7d)}/hari, ` +
-      `out30d=${formatMetricNumber(item.avg_daily_out_30d)}/hari, est_habis=${formatDaysLabel(item.current_stock, item.avg_daily_out_30d, item.days_of_supply)}, ` +
+      `(${Math.round(item.pct_of_min_stock)}% min), nilai_stok=${formatIdr(item.stock_value)}, ` +
+      `laju=[7h:${formatMetricNumber(item.avg_daily_out_7d)}/h, 30h:${formatMetricNumber(item.avg_daily_out_30d)}/h, spike:${item.spike_ratio.toFixed(2)}x, est_habis:${formatDaysLabel(item.current_stock, item.avg_daily_out_30d, item.days_of_supply)}], ` +
+      `total_keluar=[7h:${t.out_7d}, 30h:${t.out_30d}, bulan_ini:${t.out_this_month}, total:${t.out_all}] ${item.unit}, ` +
+      `total_masuk=[30h:${t.in_30d}, total:${t.in_all}] ${item.unit}, ` +
+      `nilai_30h=[keluar:${formatIdr(t.out_value_30d)}, masuk:${formatIdr(t.in_value_30d)}], ` +
+      `stat_order=[tx_30h:${s.out_tx_count_30d}, tx_total:${s.out_tx_count_all}, hari_aktif_30h:${s.active_out_days_30d}, avg:${s.avg_out_qty_per_tx}, median:${s.median_out_qty_per_tx}, min:${s.min_out_qty}, max:${s.max_out_qty}, stddev:${s.stddev_out_qty}, AOV:${formatIdr(s.avg_order_value)}], ` +
       `status=${item.status}${conf}${modelTag}${suggestedQty}` +
       (item.supplier_name ? `, supplier=${item.supplier_name}` : '') +
       (item.unit_price > 0 ? `, harga=${formatIdr(item.unit_price)}` : '')
     );
   });
+
+  // No. 3: Peta resep kemasan lengkap + bottleneck
+  const recipeByFinished = new Map();
+  for (const row of ctx.packagingMap ?? []) {
+    const key = `${row.finished_sku} (${row.finished_name}, stok ${row.finished_stock} ${row.finished_unit})`;
+    const list = recipeByFinished.get(key) ?? [];
+    list.push(
+      `${row.qty_per_unit}x ${row.packaging_name} (${row.packaging_sku}, stok ${row.packaging_stock} ${row.packaging_unit}, ${formatIdr(row.packaging_unit_price)}/${row.packaging_unit})`,
+    );
+    recipeByFinished.set(key, list);
+  }
+  const recipeLines =
+    recipeByFinished.size > 0
+      ? Array.from(recipeByFinished.entries()).map(([fin, comps]) => `- ${fin} butuh: ${comps.join(' + ')}`)
+      : ['- Belum ada relasi resep kemasan.'];
 
   const bottleneckLines =
     bottlenecks.length > 0
@@ -484,12 +703,63 @@ function buildLiveContextSnapshot(ctx) {
         )
       : ['- Tidak ada bottleneck kemasan aktif.'];
 
+  // Ringkasan mutasi global 30 hari
+  const movIn = ctx.movementAgg.find((r) => r.movement_type === 'Stock-In');
+  const movOut = ctx.movementAgg.find((r) => r.movement_type === 'Stock-Out');
+  const globalMovLine =
+    `Stock-In 30h: ${movIn?.total_qty ?? 0} pcs (${movIn?.tx_count ?? 0} tx, avg=${movIn?.avg_qty ?? 0} pcs/tx, total=${formatIdr(movIn?.total_value ?? 0)}) | ` +
+    `Stock-Out 30h: ${movOut?.total_qty ?? 0} pcs (${movOut?.tx_count ?? 0} tx, avg=${movOut?.avg_qty ?? 0} pcs/tx, AOV=${formatIdr(movOut?.avg_value ?? 0)}, total=${formatIdr(movOut?.total_value ?? 0)})`;
+
+  // No. 4: Kanal penjualan + tren 6 bulan + pola kalender
   const channelLines =
     ctx.channelAgg.length > 0
       ? ctx.channelAgg
           .slice(0, 5)
-          .map((c) => `- ${c.channel}: ${c.total_qty} pcs (${c.tx_count} transaksi)`)
+          .map(
+            (c) =>
+              `- ${c.channel}: total=${c.total_qty} pcs (${c.tx_count ?? 0} tx, avg=${c.avg_qty ?? 0} pcs/tx, max=${c.max_qty ?? 0} pcs, nilai=${formatIdr(c.total_value ?? 0)})`,
+          )
       : ['- Belum ada data penjualan 30 hari terakhir.'];
+
+  const monthlyLines =
+    (ctx.monthlyTrend ?? []).length > 0
+      ? ctx.monthlyTrend.map(
+          (m) =>
+            `- ${m.month_key}: keluar=${m.out_qty} pcs (${m.out_tx_count} tx, nilai=${formatIdr(m.out_value)}), masuk=${m.in_qty} pcs (nilai=${formatIdr(m.in_value)})`,
+        )
+      : ['- Belum ada riwayat bulanan.'];
+
+  const cal = ctx.calendarPattern;
+  const calendarLine = cal
+    ? `Rata-rata Stock-Out harian: akhir pekan=${cal.avg_weekend_daily_out} pcs/hari vs hari kerja=${cal.avg_weekday_daily_out} pcs/hari | periode gajian (tgl 25-27)=${cal.avg_payday_daily_out} pcs/hari vs hari biasa=${cal.avg_non_payday_daily_out} pcs/hari`
+    : 'Data pola kalender belum tersedia.';
+
+  // No. 5: Valuasi aset gudang & pengelompokan supplier
+  const totalAssetValue = ctx.items.reduce((sum, i) => sum + (i.stock_value || 0), 0);
+  const finishedValue = ctx.items
+    .filter((i) => !i.is_packaging)
+    .reduce((sum, i) => sum + (i.stock_value || 0), 0);
+  const packagingValue = ctx.items
+    .filter((i) => i.is_packaging)
+    .reduce((sum, i) => sum + (i.stock_value || 0), 0);
+  const avgSkuValue = ctx.items.length > 0 ? totalAssetValue / ctx.items.length : 0;
+
+  const supplierMap = new Map();
+  for (const item of ctx.items) {
+    const sup = item.supplier_name || 'Tanpa Supplier';
+    const list = supplierMap.get(sup) ?? [];
+    list.push(`${item.name} (${item.sku}, stok ${item.current_stock}, ${formatIdr(item.unit_price)})`);
+    supplierMap.set(sup, list);
+  }
+  const supplierLines = Array.from(supplierMap.entries()).map(
+    ([sup, list]) => `- ${sup}: ${list.join('; ')}`,
+  );
+
+  // No. 6: Statistik & riwayat Stock Opname
+  const opSt = ctx.opnameStats;
+  const opnameStatLine = opSt
+    ? `Total audit=${opSt.audit_count}, net_selisih=${opSt.net_diff}, avg_selisih=${opSt.avg_diff}, min=${opSt.min_diff}, max=${opSt.max_diff}, total_defisit=${opSt.total_deficit_qty} pcs, total_surplus=${opSt.total_surplus_qty} pcs, estimasi_kerugian_defisit=${formatIdr(opSt.total_loss_value)}`
+    : 'Belum ada statistik opname.';
 
   const opnameLines =
     ctx.recentOpnames.length > 0
@@ -501,32 +771,65 @@ function buildLiveContextSnapshot(ctx) {
           )
       : ['- Belum ada catatan stock opname.'];
 
+  // No. 7: Anomali transaksi (> AVG + 2*STDDEV) & lonjakan permintaan
+  const spikingItems = ctx.items.filter((i) => i.spike_ratio >= SPIKE_RATIO_THRESHOLD);
+  const spikeLine =
+    spikingItems.length > 0
+      ? `SKU dengan lonjakan laju 7h >= 1.2x laju 30h: ${spikingItems.map((i) => `${i.name} (${i.sku}, ${i.spike_ratio.toFixed(2)}x)`).join(', ')}`
+      : 'Tidak ada SKU dengan lonjakan laju 7h >= 1.2x laju 30h saat ini.';
+
+  const outlierLines =
+    (ctx.outlierOuts ?? []).length > 0
+      ? ctx.outlierOuts.map(
+          (o) =>
+            `- ${o.tx_date} | ${o.name} (${o.sku}): keluar ${o.quantity} ${o.unit} via ${o.channel} (avg SKU=${o.sku_avg_qty}, ambang anomali=${o.threshold_qty})`,
+        )
+      : ['- Tidak terdeteksi transaksi outlier (> avg + 2*stddev) dalam 60 hari terakhir.'];
+
   return [
     `RINGKASAN LIVE GUDANG FIRAZA (PostgreSQL Neon + Prediksi ML Terbaru):`,
     `Total SKU aktif: ${ctx.items.length} | Restock Priority: ${restockCount} | Need Attention: ${attentionCount} | Safe: ${safeCount} | Bottleneck Kemasan: ${bottlenecks.length}`,
+    `Valuasi aset stok: Total=${formatIdr(totalAssetValue)} (Barang Jadi=${formatIdr(finishedValue)}, Bahan Kemasan=${formatIdr(packagingValue)}, Rata-rata/SKU=${formatIdr(avgSkuValue)})`,
+    `Mutasi global 30h: ${globalMovLine}`,
     '',
-    'DAFTAR STOK & PREDIKSI PER SKU:',
+    'DAFTAR STOK, AKUMULASI TOTAL (SUM), STATISTIK DASAR, & PREDIKSI PER SKU:',
     ...itemLines,
+    '',
+    'PETA RESEP KEMASAN (product_packaging_map):',
+    ...recipeLines,
     '',
     'BOTTLENECK KEMASAN (v_packaging_bottleneck):',
     ...bottleneckLines,
     '',
-    'KANAL PENJUALAN 30 HARI TERAKHIR:',
+    'STATISTIK KANAL PENJUALAN 30 HARI TERAKHIR:',
     ...channelLines,
     '',
-    'AUDIT STOCK OPNAME TERBARU:',
+    'TREN MUTASI 6 BULAN TERAKHIR:',
+    ...monthlyLines,
+    `Pola kalender: ${calendarLine}`,
+    '',
+    'PENGELOMPOKAN SKU PER SUPPLIER:',
+    ...supplierLines,
+    '',
+    'STATISTIK & AUDIT STOCK OPNAME:',
+    `Statistik opname: ${opnameStatLine}`,
     ...opnameLines,
+    '',
+    'ANOMALI & LONJAKAN PERMINTAAN:',
+    spikeLine,
+    ...outlierLines,
   ].join('\n');
 }
 
 function buildGeminiSystemInstruction(ctx) {
   return [
-    'Kamu adalah Agent Rara, asisten operasional gudang resmi untuk UMKM Firaza (retail hampers dan personalized gifts).',
+    'Kamu adalah Agent Rara, asisten operasional & analitik gudang resmi untuk UMKM Firaza (retail hampers dan personalized gifts).',
     'Aturan wajib:',
-    '1. Jawab HANYA berdasarkan DATA LIVE GUDANG FIRAZA di bawah ini. Jangan pernah mengarang SKU, angka stok, harga, atau nama supplier yang tidak ada di data.',
-    '2. Gunakan bahasa Indonesia yang ramah, ringkas, terstruktur (gunakan poin jika menyebutkan beberapa barang), dan langsung memberi rekomendasi operasional yang konkret.',
-    '3. Jika pertanyaan pengguna berada DI LUAR konteks inventori, gudang, stok, kemasan, supplier, transaksi, atau operasional UMKM Firaza (misalnya politik, resep masakan, pemrograman, gosip, atau tugas umum), TOLAK dengan sopan dalam 1-2 kalimat lalu arahkan kembali ke topik stok gudang Firaza.',
-    '4. Ingatkan singkat bahwa rekomendasi AI bersifat pendukung keputusan (decision support) jika menyarankan pemesanan ulang (PO).',
+    '1. Jawab HANYA berdasarkan DATA LIVE GUDANG FIRAZA di bawah ini (yang mencakup stok live, akumulasi total SUM masuk/keluar, statistik dasar COUNT/AVG/MEDIAN/MIN/MAX/STDDEV, resep kemasan, tren 6 bulan, pola kalender, valuasi aset, supplier, statistik opname, anomali, dan prediksi XGBoost H=3). Jangan pernah mengarang SKU, angka, harga, atau supplier di luar data.',
+    '2. Gunakan bahasa Indonesia yang ramah, ringkas, terstruktur (gunakan poin/daftar rapi), dan langsung memberikan interpretasi serta rekomendasi operasional konkret.',
+    '3. Jika pengguna meminta simulasi produksi gabungan beberapa produk, hitung kebutuhan kemasan gabungan berdasarkan PETA RESEP KEMASAN di bawah ini.',
+    '4. Jika pertanyaan pengguna berada DI LUAR konteks inventori, gudang, stok, kemasan, supplier, transaksi, atau operasional UMKM Firaza (misalnya politik, resep masakan, pemrograman, gosip, atau tugas umum), TOLAK dengan sopan dalam 1-2 kalimat lalu arahkan kembali ke topik stok gudang Firaza.',
+    '5. Ingatkan singkat bahwa rekomendasi AI bersifat pendukung keputusan (decision support) jika menyarankan pemesanan ulang (PO).',
     '',
     buildLiveContextSnapshot(ctx),
   ].join('\n');
@@ -548,7 +851,7 @@ async function callSingleGeminiModel({ model, apiKey, systemText, contents, time
       contents,
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 700,
+        maxOutputTokens: 1000,
       },
     }),
     signal: AbortSignal.timeout(timeoutMs),
