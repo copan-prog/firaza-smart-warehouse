@@ -454,8 +454,9 @@ export async function getItemPriorityReason(req, res) {
     throw new ApiError('ID item tidak valid.', 400);
   }
 
-  const [featureRes, aiRes] = await Promise.all([
+  const [featureRes, itemMetaRes, aiRes] = await Promise.all([
     query('SELECT * FROM v_item_features_live WHERE item_id = $1', [itemId]),
+    query('SELECT updated_at FROM items WHERE id = $1 AND is_active = TRUE', [itemId]),
     query(
       `
       SELECT *
@@ -473,7 +474,13 @@ export async function getItemPriorityReason(req, res) {
   }
 
   const feature = featureRes.rows[0];
-  const aiRow = aiRes.rows[0] ?? null;
+  const itemUpdatedAt = itemMetaRes.rows[0]?.updated_at ?? null;
+  const rawAiRow = aiRes.rows[0] ?? null;
+  const isAiStale =
+    Boolean(rawAiRow && itemUpdatedAt) &&
+    new Date(rawAiRow.created_at).getTime() < new Date(itemUpdatedAt).getTime();
+  // Ignore stale AI prediction when item was updated after last prediction (e.g., AI refresh timed out)
+  const aiRow = isAiStale ? null : rawAiRow;
   const item = {
     id: feature.item_id,
     sku: feature.sku,
