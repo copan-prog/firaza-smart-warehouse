@@ -136,8 +136,8 @@ export default function InventoryPage() {
   const handleSaveItem = async (payload) => {
     if (editingItem) {
       await updateItem(editingItem.id, payload);
-      showToast(`Item "${payload.name}" berhasil diperbarui.`, 'success');
       await loadItems();
+      showToast(`Item "${payload.name}" berhasil diperbarui.`, 'success');
     } else {
       const createdItem = await createItem(payload);
       await loadItems();
@@ -153,9 +153,9 @@ export default function InventoryPage() {
     setIsDeleting(true);
     try {
       await deleteItem(deletingItem.id);
-      showToast(`Item "${deletingItem.name}" berhasil dihapus.`, 'success');
-      setDeletingItem(null);
       await loadItems();
+      setDeletingItem(null);
+      showToast(`Item "${deletingItem.name}" berhasil dihapus.`, 'success');
     } catch (error) {
       showToast(error.message || 'Gagal menghapus item.', 'error');
     } finally {

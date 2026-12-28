@@ -305,9 +305,9 @@ export default function StockOpnamePage() {
     setIsDeleting(true);
     try {
       await deleteOpname(deletingOpname.id);
-      showToast(`Data audit "${deletingOpname.item_name}" berhasil dihapus.`, 'success');
-      setDeletingOpname(null);
       await reloadData();
+      setDeletingOpname(null);
+      showToast(`Data audit "${deletingOpname.item_name}" berhasil dihapus.`, 'success');
     } catch (error) {
       showToast(error.message || 'Gagal menghapus data stock opname.', 'error');
     } finally {
