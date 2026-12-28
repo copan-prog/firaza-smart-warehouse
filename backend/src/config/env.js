@@ -43,6 +43,11 @@ export function isAuthConfigured() {
   return Boolean(email && password);
 }
 
+export function isGeminiConfigured() {
+  const key = (process.env.GEMINI_API_KEY ?? '').trim();
+  return Boolean(key) && !key.includes('YOUR_API_KEY') && !key.includes('CHANGE_ME');
+}
+
 const runtimeFallbackSecret = crypto.randomBytes(32).toString('hex');
 
 export const env = {
@@ -56,6 +61,10 @@ export const env = {
   dbSsl: process.env.DB_SSL,
   tz: process.env.TZ || 'Asia/Jakarta',
   aiServiceUrl: (process.env.AI_SERVICE_URL ?? '').trim(),
+  gemini: {
+    apiKey: (process.env.GEMINI_API_KEY ?? '').trim(),
+    model: (process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
+  },
   auth: {
     adminEmail: (process.env.AUTH_ADMIN_EMAIL ?? '').trim().toLowerCase(),
     adminPassword: process.env.AUTH_ADMIN_PASSWORD ?? '',
