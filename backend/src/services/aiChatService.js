@@ -9,7 +9,7 @@ import {
 const DEFAULT_MIN_ORDER_QTY = 10;
 const MAX_LIST_ITEMS = 6;
 const SPIKE_RATIO_THRESHOLD = 1.2;
-const GEMINI_TIMEOUT_MS = 7500;
+const GEMINI_TIMEOUT_MS = 10000;
 const MAX_GEMINI_HISTORY_TURNS = 6;
 
 function formatIdr(amount) {
@@ -915,18 +915,18 @@ async function callGeminiApi({ message, history = [], attachments = [], ctx }) {
 
   for (let i = 0; i < candidateModels.length; i += 1) {
     const model = candidateModels[i];
-    const timeoutMs = i === 0 ? 4500 : 4000;
     try {
       return await callSingleGeminiModel({
         model,
         apiKey,
         systemText,
         contents,
-        timeoutMs,
+        timeoutMs: GEMINI_TIMEOUT_MS,
       });
     } catch (error) {
       lastError = error;
-      const retryable = error?.httpStatus === 404 || error?.httpStatus === 429 || error?.httpStatus === 503 || error?.name === 'TimeoutError';
+      // Avoid chaining multiple slow timeouts; only retry fast API errors
+      const retryable = error?.httpStatus === 404 || error?.httpStatus === 429 || error?.httpStatus === 503;
       if (!retryable || i === candidateModels.length - 1) {
         throw error;
       }
