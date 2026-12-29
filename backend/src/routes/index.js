@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { checkDatabaseHealth } from '../config/db.js';
 import { checkAiServiceHealth } from '../services/aiPredictionService.js';
+import { getEmailServiceStatus } from '../services/emailService.js';
 import aiRoutes from './aiRoutes.js';
 import authRoutes from './authRoutes.js';
 import dashboardRoutes from './dashboardRoutes.js';
@@ -21,6 +22,7 @@ router.get('/health', async (_req, res) => {
     ...(db.database ? { databaseName: db.database } : {}),
     ...(db.error ? { databaseError: db.error } : {}),
     aiService,
+    emailService: getEmailServiceStatus(),
     timestamp: new Date().toISOString(),
   });
 });
