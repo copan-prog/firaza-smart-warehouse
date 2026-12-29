@@ -1,10 +1,20 @@
 import app from './app.js';
 import { checkDatabaseHealth, pool } from './config/db.js';
 import { env, isDatabaseConfigured } from './config/env.js';
+import { getEmailServiceStartupSummary } from './services/emailService.js';
 
 const server = app.listen(env.port, async () => {
   console.log(`Firaza Backend berjalan di http://localhost:${env.port}`);
   console.log(`CORS origin: ${env.corsOrigins.join(', ')}`);
+
+  const emailStatus = getEmailServiceStartupSummary();
+  if (emailStatus.status === 'smtp_configured') {
+    console.log(`[email] SMTP aktif (${emailStatus.host}:${emailStatus.port})`);
+  } else {
+    console.log(
+      `[email] Mode ${emailStatus.status} — isi SMTP_HOST, SMTP_USER, SMTP_PASS di backend/.env untuk kirim OTP ke email nyata.`,
+    );
+  }
 
   if (!isDatabaseConfigured()) {
     console.warn(

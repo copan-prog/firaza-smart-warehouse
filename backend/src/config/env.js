@@ -48,7 +48,41 @@ export function isGeminiConfigured() {
   return Boolean(key) && !key.includes('YOUR_API_KEY') && !key.includes('CHANGE_ME');
 }
 
+export function isSmtpConfigured() {
+  const host = (process.env.SMTP_HOST ?? '').trim();
+  const user = (process.env.SMTP_USER ?? '').trim();
+  const pass = (process.env.SMTP_PASS ?? '').trim();
+  return Boolean(host && user && pass && !pass.includes('CHANGE_ME'));
+}
+
+const DEFAULT_SMTP_PORT = 587;
+const IMPLICIT_TLS_SMTP_PORT = 465;
+const DEFAULT_OTP_EXPIRY_MINUTES = 5;
+const DEFAULT_OTP_RESEND_COOLDOWN_SECONDS = 55;
+const DEFAULT_RESET_TOKEN_EXPIRY_MINUTES = 10;
+
+function parsePositiveInteger(raw, fallback) {
+  const parsed = Number.parseInt(String(raw ?? ''), 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function parseNonNegativeInteger(raw, fallback) {
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return fallback;
+  }
+  const parsed = Number.parseInt(String(raw), 10);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 const runtimeFallbackSecret = crypto.randomBytes(32).toString('hex');
+const smtpPort = parsePositiveInteger(process.env.SMTP_PORT, DEFAULT_SMTP_PORT);
+const smtpSecureRaw = (process.env.SMTP_SECURE ?? '').trim().toLowerCase();
+const smtpSecure =
+  smtpSecureRaw === 'true'
+    ? true
+    : smtpSecureRaw === 'false'
+      ? false
+      : smtpPort === IMPLICIT_TLS_SMTP_PORT;
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -70,5 +104,29 @@ export const env = {
     adminPassword: process.env.AUTH_ADMIN_PASSWORD ?? '',
     adminName: (process.env.AUTH_ADMIN_NAME ?? 'Admin Firaza').trim() || 'Admin Firaza',
     tokenSecret: (process.env.AUTH_TOKEN_SECRET ?? '').trim() || runtimeFallbackSecret,
+    otpExpiryMinutes: parsePositiveInteger(
+      process.env.OTP_EXPIRY_MINUTES,
+      DEFAULT_OTP_EXPIRY_MINUTES,
+    ),
+    otpResendCooldownSeconds: parseNonNegativeInteger(
+      process.env.OTP_RESEND_COOLDOWN_SECONDS,
+      DEFAULT_OTP_RESEND_COOLDOWN_SECONDS,
+    ),
+    resetTokenExpiryMinutes: parsePositiveInteger(
+      process.env.RESET_TOKEN_EXPIRY_MINUTES,
+      DEFAULT_RESET_TOKEN_EXPIRY_MINUTES,
+    ),
+  },
+  smtp: {
+    host: (process.env.SMTP_HOST ?? '').trim(),
+    port: smtpPort,
+    secure: smtpSecure,
+    user: (process.env.SMTP_USER ?? '').trim(),
+    pass: (process.env.SMTP_PASS ?? '').trim(),
+    from:
+      (process.env.SMTP_FROM ?? '').trim() ||
+      ((process.env.SMTP_USER ?? '').trim()
+        ? `Firaza Smart Warehouse <${(process.env.SMTP_USER ?? '').trim()}>`
+        : 'Firaza Smart Warehouse <no-reply@firaza.id>'),
   },
 };
